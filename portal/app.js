@@ -13,7 +13,7 @@
   const DS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const DEN = [['200', 'Billete Q 200', 200], ['100', 'Billete Q 100', 100], ['50', 'Billete Q 50', 50], ['20', 'Billete Q 20', 20], ['10', 'Billete Q 10', 10], ['5', 'Billete Q 5', 5], ['1b', 'Billete Q 1', 1], ['1', 'Moneda Q 1', 1], ['0.50', 'Moneda 50 centavos', 0.5], ['0.25', 'Moneda 25 centavos', 0.25], ['0.10', 'Moneda 10 centavos', 0.1], ['0.05', 'Moneda 5 centavos', 0.05], ['0.01', 'Moneda 1 centavo', 0.01]];
   const EST_ACC = { abierto: ['Sin empezar', 'medio'], proceso: ['En proceso', 'medio'], implementado: ['Implementada', 'ok'], aceptado: ['Riesgo aceptado', ''] };
-  const TIPO_TXT = { checklist: 'Checklist de la visita', plan: 'Respuesta al plan de acción', requerimiento: 'Respuesta a un requerimiento', arqueo: 'Arqueo de caja', conteo: 'Conteo de inventario' };
+  const TIPO_TXT = { checklist: 'Checklist de la visita', plan: 'Respuesta al plan de acción', requerimiento: 'Respuesta a un requerimiento', arqueo: 'Arqueo de caja', conteo: 'Conteo de inventario', autoeval: 'Autoevaluación de control interno' };
   const CONSTANCIA = 'Firmo electrónicamente este documento conforme al Decreto 47-2008 del Congreso de la República de Guatemala, Ley para el Reconocimiento de las Comunicaciones y Firmas Electrónicas. Declaro que leí su contenido, que lo que respondí es cierto, que los datos que escribo son míos y verdaderos, y que acepto que esta firma tenga para mí el mismo valor que mi firma manuscrita.';
 
   const $app = document.getElementById('app');
@@ -48,7 +48,10 @@
     envios: '<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6Z"/>',
     sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     luna: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
-    salir: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>'
+    salir: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
+    documentos: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+    ojo: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
   };
   const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
@@ -88,7 +91,30 @@
     return new Error(m || 'Algo falló. Intente otra vez.');
   };
 
-  const DEMO_EMP = 'demo-empresa', DEMO_AUD = 'demo-auditoria';
+  const DEMO_EMP = 'demo-empresa', DEMO_AUD = 'demo-auditoria', DEMO_AREA = 'demo-empresa-area', DEMO_FIRMA = 'demo-firma';
+  function demoDocs() {
+    const h = Date.now(), d = n => new Date(h + n * 864e5).toISOString();
+    return [
+      { empresa_id: DEMO_EMP, id: 'dd1', carpeta: 'Estados financieros', titulo: 'Estados financieros a octubre', nombre: 'Estados financieros Oct.pdf', tipo: 'application/pdf', tamano: 482304, nota: 'Incluye el balance general y el estado de resultados.', publicado: d(-10), vence: d(80) },
+      { empresa_id: DEMO_EMP, id: 'dd2', carpeta: 'Impuestos', titulo: 'IVA de septiembre', nombre: 'IVA Sep.pdf', tipo: 'application/pdf', tamano: 119808, nota: '', publicado: d(-25), vence: d(5) },
+      { empresa_id: DEMO_EMP, id: 'dd3', carpeta: 'Informes', titulo: 'Informe de auditoría interna del tercer trimestre', nombre: 'Informe T3.pdf', tipo: 'application/pdf', tamano: 903168, nota: '', publicado: d(-3), vence: d(170) },
+      { empresa_id: DEMO_FIRMA, id: 'dd4', carpeta: 'Planilla', titulo: 'Planilla de noviembre', nombre: 'Planilla Nov.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', tamano: 58368, nota: 'Revise los descuentos de IGSS antes de pagar.', publicado: d(-1), vence: d(29) },
+      { empresa_id: DEMO_FIRMA, id: 'dd5', carpeta: 'Estados financieros', titulo: 'Estados financieros a octubre', nombre: 'Estados financieros Oct.pdf', tipo: 'application/pdf', tamano: 402304, nota: '', publicado: d(-12), vence: d(78) }
+    ];
+  }
+  const demoReal = e => e === DEMO_AREA ? DEMO_EMP : e;
+  const demoAreaDe = e => e === DEMO_AREA ? 'a-teso' : '';
+  function demoAE(d) {
+    const ae = (id, aid, area, Q) => ({ empresa_id: DEMO_EMP, id: 'ae:' + id, auditoria_id: DEMO_AUD, clase: 'visita', area_id: aid, datos: { tipo: 'autoeval', autoeval_id: id, titulo: 'Autoevaluación de control interno', area_id: aid, area, per: String(new Date().getFullYear()), periodo: 'Año ' + new Date().getFullYear(), lim: d(20), fecha: d(20), estado: 'autoeval', secciones: Q.map(([t, L]) => [t, L.map(x => x[1])]), qids: Q.map(([, L]) => L.map(x => x[0])), comps: Q.map(([, , c]) => c) } });
+    const amb = ['Ambiente de control', [['g1', '¿Las funciones de cada puesto del área están por escrito y el personal las conoce?'], ['g2', '¿El personal del área firmó el código de ética o el reglamento interno?']], 'amb'];
+    const rie = ['Evaluación de riesgos', [['g3', '¿El área tiene identificados por escrito sus riesgos principales?'], ['g4', '¿Cuando cambia algo importante (personal, sistema, leyes) se revisan los riesgos?']], 'rie'];
+    const inf = ['Información y comunicación', [['g5', '¿La información que produce el área llega completa y a tiempo a contabilidad?'], ['g6', '¿El personal sabe a quién avisar si ve un error o un posible fraude?']], 'inf'];
+    const sup = ['Actividades de supervisión', [['g7', '¿El jefe del área revisa el trabajo de su equipo y deja constancia?'], ['g8', '¿Lo que señaló la auditoría anterior ya se corrigió?']], 'sup'];
+    return [
+      ae('dae1', 'a-teso', 'Tesorería: caja y bancos', [amb, rie, ['Actividades de control', [['t1', '¿El efectivo que se recibe se deposita completo a más tardar el día hábil siguiente?'], ['t2', '¿Las conciliaciones bancarias se hacen cada mes y las firma otra persona?'], ['t3', '¿Los pagos llevan dos firmas o dos autorizaciones según el monto?'], ['t4', '¿La caja chica se arquea sin aviso por alguien que no la maneja?']], 'act'], inf, sup]),
+      ae('dae2', 'a-ventas', 'Ventas y cobros', [amb, rie, ['Actividades de control', [['v1', '¿Toda venta tiene su factura FEL el mismo día?'], ['v2', '¿Las anulaciones y notas de crédito las autoriza alguien distinto de quien vende?'], ['v3', '¿Los créditos a clientes tienen límite aprobado y se respeta?']], 'act'], inf, sup])
+    ];
+  }
   function demoSemilla() {
     const d = n => { const x = new Date(); x.setDate(x.getDate() + n); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return iso(x); };
     const teso = [['Tesorería: caja y bancos', ['¿El efectivo del día se deposita completo y a tiempo?', '¿Las conciliaciones bancarias del último mes están hechas, firmadas y revisadas?', '¿Los cheques y transferencias llevan dos firmas o dos autorizaciones según la política?', '¿La chequera y los tokens bancarios están bajo llave y con responsable?', '¿Los vales de caja chica tienen factura y autorización?']]];
@@ -108,14 +134,31 @@
         { empresa_id: DEMO_EMP, id: 'r:dr1', auditoria_id: DEMO_AUD, clase: 'requerimiento', area_id: 'a-teso', datos: { req_id: 'dr1', texto: 'Envíen el saldo de cada cuenta bancaria al cierre de noviembre y quién firma en cada una.', area: 'Tesorería: caja y bancos', lim: d(4) } },
         { empresa_id: DEMO_EMP, id: 'r:dr2', auditoria_id: DEMO_AUD, clase: 'requerimiento', area_id: null, datos: { req_id: 'dr2', texto: '¿Hubo cambios de personal en puestos que manejan dinero o inventario este mes? Indiquen quién entró y quién salió.', area: '', lim: d(8) } },
         { empresa_id: DEMO_EMP, id: 'f:arqueo', auditoria_id: DEMO_AUD, clase: 'formulario', area_id: null, datos: { tipo: 'arqueo', titulo: 'Arqueo de caja' } },
-        { empresa_id: DEMO_EMP, id: 'f:conteo', auditoria_id: DEMO_AUD, clase: 'formulario', area_id: null, datos: { tipo: 'conteo', titulo: 'Conteo de inventario' } }
+        { empresa_id: DEMO_EMP, id: 'f:conteo', auditoria_id: DEMO_AUD, clase: 'formulario', area_id: null, datos: { tipo: 'conteo', titulo: 'Conteo de inventario' } },
+        ...demoAE(d)
       ],
       buzon: [], recibos: []
     };
   }
-  const demoDatos = () => { let x = leer(K.demo, null); if (!x || !Array.isArray(x.pub)) { x = demoSemilla(); poner(K.demo, x); } return x; };
+  const demoDatos = () => {
+    let x = leer(K.demo, null); if (!x || !Array.isArray(x.pub)) { x = demoSemilla(); poner(K.demo, x); }
+    if (!Array.isArray(x.docs)) { x.docs = demoDocs(); poner(K.demo, x); }
+    if (!x.pub.some(p => /^ae:/.test(String(p.id || '')))) { const d = n => { const y = new Date(); y.setDate(y.getDate() + n); while (y.getDay() === 0 || y.getDay() === 6) y.setDate(y.getDate() + 1); return iso(y); }; x.pub.push(...demoAE(d)); poner(K.demo, x); }
+    return x;
+  };
 
-  const soloAssurance = r => r ? Object.assign({}, r, { empresas: (r.empresas || []).filter(e => !e.sistema || e.sistema === 'assurance') }) : r;
+  const portalesDe = r => {
+    if (!r) return r;
+    const M = new Map();
+    (r.empresas || []).forEach(e => {
+      const s = e.sistema || 'assurance'; if (s !== 'assurance' && s !== 'firma') return;
+      const docs = e.rol !== 'area', y = M.get(e.empresa_id);
+      if (!y) M.set(e.empresa_id, Object.assign({}, e, { aud: s === 'assurance', docs }));
+      else if (s === 'assurance' && !y.aud) M.set(e.empresa_id, Object.assign({}, e, { aud: true, docs: y.docs || docs }));
+      else y.docs = y.docs || docs;
+    });
+    return Object.assign({}, r, { empresas: [...M.values()] });
+  };
   const D = {
     sb: null, demo: !NUBE, uid: '',
     async iniciar() {
@@ -128,9 +171,9 @@
     },
     async rpc(fn, args) { const { data, error } = await D.sb.rpc(fn, args); if (error) throw traducir(error); return data; },
     async hola() {
-      if (D.demo) return { correo: 'demostracion@ejemplo.com', empresas: [{ empresa_id: DEMO_EMP, empresa: demoDatos().empresa, rol: 'admin', nombre: 'Usuario de demostración' }] };
+      if (D.demo) return portalesDe({ correo: 'demostracion@ejemplo.com', empresas: [{ empresa_id: DEMO_EMP, empresa: demoDatos().empresa, rol: 'admin', nombre: 'Usuario de demostración' }, { empresa_id: DEMO_AREA, empresa: demoDatos().empresa, rol: 'area', area_id: 'a-teso', area: 'Tesorería: caja y bancos', nombre: 'Ana Lucía Ramírez' }, { empresa_id: DEMO_FIRMA, empresa: 'Comercial Ejemplo, S. A.', rol: 'admin', nombre: 'Usuario de demostración', sistema: 'firma' }] });
       if (!D.uid) return null;
-      return D.rpc('comun_hola', {}).then(soloAssurance);
+      return D.rpc('comun_hola', {}).then(portalesDe);
     },
     async entrar(correo, clave) { const r = await D.sb.auth.signInWithPassword({ email: limpio(correo).toLowerCase(), password: clave }); if (r.error) throw traducir(r.error); D.uid = r.data.user.id; return D.hola(); },
     async aceptar(correo, codigo, clave, nombre) {
@@ -144,30 +187,42 @@
         r = s;
       }
       D.uid = r.data.user.id;
-      return soloAssurance(await D.rpc('comun_aceptar', { p_codigo: codigo, p_nombre: limpio(nombre) }));
+      return portalesDe(await D.rpc('comun_aceptar', { p_codigo: codigo, p_nombre: limpio(nombre) }));
     },
     async olvide(correo) { const r = await D.sb.auth.resetPasswordForEmail(limpio(correo).toLowerCase(), { redirectTo: location.origin + location.pathname }); if (r.error) throw traducir(r.error); },
     async claveNueva(clave) { const r = await D.sb.auth.updateUser({ password: clave }); if (r.error) throw traducir(r.error); },
     async salir() { if (!D.demo) await D.sb.auth.signOut(); D.uid = ''; },
     async publicado(emp) {
-      if (D.demo) return demoDatos().pub.filter(p => p.empresa_id === emp);
+      if (D.demo) { const a = demoAreaDe(emp); return demoDatos().pub.filter(p => p.empresa_id === demoReal(emp) && (!a || !p.area_id || p.area_id === a)); }
       const { data, error } = await D.sb.from('assurance_publicado').select('id, auditoria_id, clase, area_id, datos, publicado').eq('empresa_id', emp);
       if (error) throw traducir(error); return data || [];
     },
     async buzon(emp) {
-      if (D.demo) return demoDatos().buzon.filter(b => b.empresa_id === emp);
+      if (D.demo) return demoDatos().buzon.filter(b => b.empresa_id === demoReal(emp));
       const { data, error } = await D.sb.from('assurance_buzon').select('id, tipo, ref, hash, enviado, enviado_nombre').eq('empresa_id', emp).order('enviado', { ascending: false }).limit(200);
       if (error) throw traducir(error); return data || [];
     },
+    async documentos(emp) {
+      if (D.demo) return (demoDatos().docs || []).filter(x => x.empresa_id === demoReal(emp));
+      const { data, error } = await D.sb.from('comun_documentos').select('id, carpeta, titulo, nombre, tipo, tamano, nota, vence, publicado').eq('empresa_id', emp).order('publicado', { ascending: false }).limit(500);
+      if (error) throw error; return data || [];
+    },
+    async abrirDoc(id, bajar) {
+      const x = await D.rpc('comun_documento_abrir', { p_id: id, p_descarga: !!bajar });
+      if (!x || !x.archivo) throw new Error('Este documento ya no está disponible. Pídalo a la firma.');
+      const { data, error } = await D.sb.storage.from('comun-documentos').createSignedUrl(x.archivo, 300, bajar ? { download: x.nombre || true } : undefined);
+      if (error || !data || !data.signedUrl) throw traducir(error || new Error('No se pudo abrir el documento. Intente otra vez.'));
+      return data.signedUrl;
+    },
     async recibos(emp) {
-      if (D.demo) return demoDatos().recibos.filter(b => b.empresa_id === emp);
+      if (D.demo) return demoDatos().recibos.filter(b => b.empresa_id === demoReal(emp));
       const { data, error } = await D.sb.from('assurance_recibos').select('id, fecha, hash').eq('empresa_id', emp).order('fecha', { ascending: false }).limit(500);
       if (error) throw traducir(error); return data || [];
     },
     async enviar(emp, aud, tipo, ref, datos) {
       if (D.demo) {
         const x = demoDatos(), id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), hash = await sha(JSON.stringify(datos)), en = new Date().toISOString();
-        x.buzon.push({ id, empresa_id: emp, auditoria_id: aud, tipo, ref, hash, datos, enviado: en, enviado_nombre: 'Usuario de demostración' }); poner(K.demo, x);
+        const pr = x.pub.find(p => p.id === ref); x.buzon.push({ id, empresa_id: demoReal(emp), auditoria_id: aud, tipo, ref, area_id: pr ? pr.area_id : null, hash, datos, enviado: en, enviado_nombre: emp === DEMO_AREA ? 'Ana Lucía Ramírez' : 'Usuario de demostración' }); poner(K.demo, x);
         setTimeout(() => { const y = demoDatos(), i = y.buzon.findIndex(b => b.id === id); if (i < 0) return; const b = y.buzon.splice(i, 1)[0]; y.recibos.push({ id: b.id, empresa_id: b.empresa_id, fecha: new Date().toISOString(), hash: b.hash }); poner(K.demo, y); if (/^#\/(envios)?$/.test(location.hash || '#/')) pintar(); }, 6000);
         return { id, hash, enviado: en };
       }
@@ -175,9 +230,13 @@
     }
   };
 
-  const S = { yo: null, emp: null, pub: [], buzon: [], recibos: [], cargado: 0 };
-  const rolTxt = m => m.rol === 'admin' ? 'Administrador de la empresa' : 'Encargado de área' + (m.area ? ' · ' + m.area : '');
-  const deClase = c => S.pub.filter(p => p.clase === c);
+  const S = { yo: null, emp: null, pub: [], buzon: [], recibos: [], docs: [], docC: '', docQ: '', cargado: 0 };
+  const rolTxt = m => m.rol === 'admin' ? 'Administrador de la empresa' : m.rol === 'usuario' ? 'Usuario de la empresa' : 'Encargado de área' + (m.area ? ' · ' + m.area : '');
+  const conAud = () => !S.emp || S.emp.aud !== false;
+  const esAE = p => !!(p && p.clase === 'visita' && p.datos && p.datos.tipo === 'autoeval');
+  const deClase = c => S.pub.filter(p => p.clase === c && !esAE(p));
+  const autoevals = () => S.pub.filter(esAE).sort((a, b) => String(a.datos.area || '').localeCompare(String(b.datos.area || '')));
+  const veArea = p => !S.emp || S.emp.rol === 'admin' || !S.emp.area_id || !p.area_id || p.area_id === S.emp.area_id;
   const audActual = () => { const p = S.pub[0]; return p ? p.auditoria_id : ''; };
   const misEnvios = () => leer(K.env + (D.uid || 'demo') + '.' + (S.emp ? S.emp.empresa_id : ''), []);
   const guardarEnvio = x => { const k = K.env + (D.uid || 'demo') + '.' + S.emp.empresa_id, l = leer(k, []); l.unshift(x); poner(k, l.slice(0, 300)); };
@@ -187,8 +246,10 @@
     if (!S.emp) return;
     if (!forzar && Date.now() - S.cargado < 20000) return;
     const e = S.emp.empresa_id;
-    const [pub, bz, rc] = await Promise.all([D.publicado(e), D.buzon(e), D.recibos(e)]);
-    S.pub = pub; S.buzon = bz; S.recibos = rc; S.cargado = Date.now();
+    const aud = conAud(), sinTabla = er => /does not exist|schema cache|PGRST205|42P01/i.test(String(er && (er.message || er.code) || ''));
+    const docs = S.emp.docs ? D.documentos(e).catch(er => { if (!sinTabla(er)) aviso(traducir(er).message, 'mal', 7000); return []; }) : [];
+    const [pub, bz, rc, dc] = await Promise.all([aud ? D.publicado(e) : [], aud ? D.buzon(e) : [], aud ? D.recibos(e) : [], docs]);
+    S.pub = pub.filter(veArea); S.buzon = bz; S.recibos = rc; S.docs = dc; S.cargado = Date.now();
   }
 
   const estadoEnvio = x => {
@@ -200,7 +261,7 @@
   };
   const ultimoDe = ref => misEnvios().find(x => x.ref === ref);
 
-  const TIT = { '#/': 'Inicio', '#/calendario': 'Calendario de visitas', '#/plan': 'Plan de acción', '#/envios': 'Mis envíos' };
+  const TIT = { '#/': 'Inicio', '#/calendario': 'Calendario de visitas', '#/plan': 'Plan de acción', '#/envios': 'Mis envíos', '#/autoeval': 'Autoevaluación de control interno', '#/documentos': 'Documentos' };
   const iniciales = t => String(t || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || 'M';
   const botonModo = () => `<button type="button" id="bTema" data-modo title="${modoActual() === 'oscuro' ? 'Cambia a modo claro' : 'Cambia a modo oscuro'}" aria-label="Cambiar entre claro y oscuro"><svg class="ico-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO.luna}</svg><svg class="ico-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO.sol}</svg></button>`;
   const mone = (sub, cls) => `<span class="erp-mone ${cls || 'erp-mone-menu'}" role="img" aria-label="M ONE ${esc(sub)}"><span class="m-logo" aria-hidden="true"></span><span class="erp-mone-t" aria-hidden="true"><b>ONE</b><small>${esc(sub)}</small></span></span>`;
@@ -208,10 +269,11 @@
   const cinta = t => `<div class="pa-cinta" role="note"><b>Falta conectar la nube.</b><span>${t}</span></div>`;
   function marco(cuerpo, ruta) {
     const m = S.emp, otras = (S.yo && S.yo.empresas || []).length > 1;
-    const nav = [['#/', 'inicio', 'Inicio'], ['#/calendario', 'calendario', 'Calendario'], ['#/plan', 'plan', 'Plan de acción'], ['#/envios', 'envios', 'Mis envíos']];
-    const tit = TIT[ruta] || 'Inicio';
+    const aud = m.aud !== false;
+    const nav = [...(aud ? [['#/', 'inicio', 'Inicio'], ['#/calendario', 'calendario', 'Calendario'], ['#/plan', 'plan', 'Plan de acción'], ['#/envios', 'envios', 'Mis envíos']] : []), ...(m.docs ? [[aud ? '#/documentos' : '#/', 'documentos', 'Documentos']] : [])];
+    const tit = aud ? TIT[ruta] || 'Inicio' : 'Documentos';
     return `<div class="erp-luces" aria-hidden="true"></div><div class="m-app" id="vApp" data-lateral="">
-      <nav class="m-lateral" aria-label="Menú del portal" data-aud="" data-aud-mod="assurance">${mone('Assurance')}
+      <nav class="m-lateral" aria-label="Menú del portal" data-aud="" data-aud-mod="assurance">${mone(aud ? 'Assurance' : 'Firma')}
         <div id="menu"><div class="m-grupo">Portal del cliente</div>${nav.map(([h, i, t]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span><svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</div>
         <div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}><span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span><span class="m-txt"><b>${esc(m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
       </nav>
@@ -219,7 +281,7 @@
         <div class="aud-bm" role="group"><span class="erp-bm-etq">Empresa</span><span class="aud-bm-elegir"><span>${esc(m.empresa)}</span></span></div>
         <div class="erp-bm-donde" id="bmDonde"><span>Portal del cliente</span><i>›</i><b>${esc(tit)}</b></div></header>
       <main id="contenido" class="m-contenido"><div class="aud-vista">
-        <div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(CFG.nombre || 'M ONE Assurance')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>${esc(tit)}</b><button type="button" class="erp-recargar" data-recargar title="Trae lo último que publicó la firma" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></span></div></div>
+        <div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(aud ? CFG.nombre || 'M ONE Assurance' : 'Portal de la firma')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>${esc(tit)}</b><button type="button" class="erp-recargar" data-recargar title="Trae lo último que publicó la firma" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></span></div></div>
         <div class="aud-app aud-in pa-cuerpo">${D.demo ? cinta('Esto es una demostración con datos de ejemplo: lo que llene y envíe se queda en este equipo.') : ''}${cuerpo}</div>
       </div></main>
     </div><div class="erp-menu-velo" data-menu-velo></div>`;
@@ -235,14 +297,77 @@
     const pend = [
       ...reqPend.map(p => ({ h: '#/req/' + encodeURIComponent(p.id), t: p.datos.texto, s: `Requerimiento${p.datos.lim ? ' · para el ' + fCorta(p.datos.lim) : ''}${p.datos.area ? ' · ' + p.datos.area : ''}`, c: p.datos.lim && p.datos.lim < h0 ? ['Atrasado', 'mal'] : ['Por responder', 'medio'] })),
       ...H.flatMap(p => (p.datos.acciones || []).filter(c => (c.estado === 'abierto' || c.estado === 'proceso') && c.fecha && c.fecha <= iso(new Date(Date.now() + 30 * 864e5))).map(c => ({ h: '#/rec/' + encodeURIComponent(p.id), t: c.accion, s: `Plan de acción · ${p.datos.area || ''} · vence el ${fCorta(c.fecha)}`, c: c.fecha < h0 ? ['Vencida', 'mal'] : ['Por vencer', 'medio'] }))),
-      ...prox.filter(p => (p.datos.secciones || []).length && !ultimoDe(p.id) && p.datos.fecha <= iso(new Date(Date.now() + 21 * 864e5))).map(p => ({ h: '#/visita/' + encodeURIComponent(p.id), t: 'Checklist de ' + p.datos.area, s: 'Visita del ' + fLarga(p.datos.fecha), c: ['Puede llenarlo antes', ''] }))
+      ...prox.filter(p => (p.datos.secciones || []).length && !ultimoDe(p.id) && p.datos.fecha <= iso(new Date(Date.now() + 21 * 864e5))).map(p => ({ h: '#/visita/' + encodeURIComponent(p.id), t: 'Checklist de ' + p.datos.area, s: 'Visita del ' + fLarga(p.datos.fecha), c: ['Puede llenarlo antes', ''] })),
+      ...autoevals().filter(p => !ultimoDe(p.id)).map(p => ({ h: '#/autoeval/' + encodeURIComponent(p.id), t: 'Autoevaluación de ' + p.datos.area, s: `Control interno · ${p.datos.periodo || ''}${p.datos.lim ? ' · para el ' + fCorta(p.datos.lim) : ''}`, c: estadoAE(p) }))
     ];
     const kp = (h, v, t, s) => `<a class="aud-card aud-kpi pa-kpi" href="${h}" title="${esc(s)}"><span class="aud-eti">${t}</span><b>${v}</b><small>${esc(s)}</small></a>`;
     return `<section class="aud-card aud-heroe"><div class="aud-heroe-t"><span class="aud-eti">${esc(CFG.sub || 'Portal del cliente')}</span><h2>${nombre ? 'Hola, ' + esc(nombre) : 'Bienvenido'}</h2><p class="m-texto-suave">Aquí ve las visitas de auditoría interna, las recomendaciones abiertas y lo que la firma le pide. Lo que llene llega a la firma; no se suben documentos.</p></div></section>
       <div class="aud-kpis">${kp('#/calendario', prox.length ? fCorta(prox[0].datos.fecha).split(' ').slice(0, 2).join(' ') : '—', 'Próxima visita', prox.length ? prox[0].datos.area : 'Sin visitas publicadas')}${kp('#/plan', accAb.length, 'Acciones abiertas', pl(H.length, 'recomendación', 'recomendaciones'))}${kp('#/', reqPend.length, 'Requerimientos', reqPend.length ? 'Por responder' : 'Todo respondido')}${kp('#/envios', camino, 'En camino', camino ? 'Todavía no los recibe la firma' : 'Todo recibido')}</div>
       <section class="aud-card pa-tarjeta"><div class="aud-in-lcab"><h3>Lo que le pide la firma</h3><span class="m-texto-suave">${pl(pend.length, 'pendiente', 'pendientes')}</span></div>
         ${pend.length ? `<div class="aud-in-lista">${pend.map(x => `<a class="aud-in-fila pa-fila pa-fila-btn" href="${x.h}" title="Abre para responder"><span class="aud-in-n"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="aud-in-est pa-chips"><span class="aud-chip ${x.c[1]}">${x.c[0]}</span><span class="pa-flecha" aria-hidden="true">›</span></span></a>`).join('')}</div>` : '<p class="m-texto-suave">No hay nada pendiente por ahora.</p>'}</section>
+      ${tarjetaAE()}
+      ${tarjetaDocs()}
       ${F.length ? `<section class="aud-card pa-tarjeta"><h3>Formularios</h3><p class="m-texto-suave">Para los arqueos y conteos que hace la empresa entre visitas. La firma los revisa en la siguiente visita.</p><div class="pa-btns">${F.map(p => `<a class="m-btn m-btn-secundario" href="#/${p.datos.tipo === 'arqueo' ? 'arqueo' : 'conteo'}" title="Abre el formulario de ${esc((p.datos.titulo || '').toLowerCase())}">${esc(p.datos.titulo || TIPO_TXT[p.datos.tipo])}</a>`).join('')}</div></section>` : ''}`;
+  }
+
+  const preguntasAE = v => (v.secciones || []).flatMap(([t, Q], si) => Q.map((q, qi) => ({ k: ((v.qids || [])[si] || [])[qi] || si + '.' + qi, t: q, c: (v.comps || [])[si] || '', s: t, si })));
+  const borradorAE = p => { const b = leer(borKey(p.id), {}), R = b.r || {}; return preguntasAE(p.datos).filter(q => R[q.k] && R[q.k].r).length; };
+  function estadoAE(p) {
+    const u = ultimoDe(p.id); if (u) return ['Enviada', 'ok'];
+    const n = borradorAE(p), tot = preguntasAE(p.datos).length;
+    if (p.datos.lim && p.datos.lim < hoy()) return ['Atrasada', 'mal'];
+    return n ? [`A medias · ${n} de ${tot}`, 'medio'] : ['Por contestar', 'medio'];
+  }
+  function tarjetaAE() {
+    const L = autoevals(); if (!L.length) return '';
+    const adm = S.emp.rol === 'admin';
+    return `<section class="aud-card pa-tarjeta"><div class="aud-in-lcab"><h3>${adm ? 'Autoevaluación por área' : 'Autoevaluación de su área'}</h3><span class="m-texto-suave">${pl(L.filter(p => !ultimoDe(p.id)).length, 'por enviar', 'por enviar')}</span></div>
+      <p class="m-texto-suave">${adm ? 'Un cuestionario corto de control interno por área. Cada encargado contesta el de su área; usted puede ver y contestar todos.' : 'Un cuestionario corto sobre cómo se controla el trabajo de su área. Conteste con franqueza: lo que no se cumple ayuda a mejorar.'} Puede guardar y seguir después; lo contestado se queda en este equipo hasta que lo envíe.</p>
+      <div class="aud-in-lista">${L.map(p => { const v = p.datos, u = ultimoDe(p.id), c = estadoAE(p), n = preguntasAE(v).length; return `<a class="aud-in-fila pa-fila pa-fila-btn" href="#/autoeval/${encodeURIComponent(p.id)}" title="${u ? 'Abre la autoevaluación que ya envió; puede mandar otra' : 'Abre la autoevaluación para contestarla'}"><span class="aud-in-n"><b>${esc(v.area)}</b><small>${esc(v.periodo || '')} · ${pl(n, 'pregunta', 'preguntas')}${v.lim ? ' · para el ' + esc(fCorta(v.lim)) : ''}${u ? ' · enviada el ' + esc(fHora(u.enviado)) : ''}</small></span><span class="aud-in-est pa-chips"><span class="aud-chip ${c[1]}">${esc(c[0])}</span><span class="pa-flecha" aria-hidden="true">›</span></span></a>`; }).join('')}</div></section>`;
+  }
+
+  const CARP_DOC = ['Estados financieros', 'Impuestos', 'Informes', 'Contratos', 'Planilla', 'Otros'];
+  const tamTxt = b => { const n = +b || 0; return n >= 1048576 ? (n / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+  const nrmD = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const docVis = x => (!S.docC || x.carpeta === S.docC) && (!S.docQ || nrmD([x.titulo, x.nombre, x.carpeta, x.nota].join(' ')).includes(nrmD(S.docQ)));
+  function filaDoc(x, lista) {
+    const dias = Math.ceil((new Date(x.vence) - Date.now()) / 864e5), fl = t => fCorta(iso(new Date(t)));
+    return `<div class="aud-in-fila pa-fila pa-dcs" data-doc="${esc(x.id)}"${lista && !docVis(x) ? ' hidden' : ''}><span class="aud-in-n"><b>${esc(x.titulo)}</b><small>${esc(x.carpeta)} · ${esc(x.nombre)} · ${tamTxt(x.tamano)}</small><small>Publicado el ${esc(fl(x.publicado))} · lo puede ver hasta el ${esc(fl(x.vence))}</small>${x.nota ? `<small class="pa-dcs-nota">${nl(x.nota)}</small>` : ''}</span>
+      <span class="pa-chips pa-dcs-acc">${dias <= 7 ? `<span class="aud-chip medio" title="Se quita de aquí el ${esc(fl(x.vence))}; descárguelo si lo necesita">Vence pronto</span>` : ''}<button type="button" class="m-btn m-btn-secundario m-btn-sm pa-dcs-b" data-doc-ver="${esc(x.id)}" title="Abre ${esc(x.titulo)} en otra pestaña">${ico('ojo')}<span>Ver</span></button><button type="button" class="m-btn m-btn-sm m-btn-salida pa-dcs-b" data-doc-bajar="${esc(x.id)}" title="Guarda ${esc(x.nombre)} en este equipo">${ico('bajar')}<span>Descargar</span></button></span></div>`;
+  }
+  function vistaDocumentos() {
+    const L = S.docs, hay = CARP_DOC.filter(c => L.some(x => x.carpeta === c));
+    if (S.docC && !hay.includes(S.docC)) S.docC = '';
+    const intro = `<section class="aud-card pa-tarjeta"><h2>Documentos</h2><p class="m-texto-suave">Lo que la firma le comparte: estados financieros, impuestos, informes y demás. Cada documento se puede ver por un tiempo; después se quita de aquí, pero la firma lo sigue guardando. Si necesita uno que ya no está, pídalo a la firma.</p></section>`;
+    if (!L.length) return intro + '<section class="aud-card pa-tarjeta"><p class="m-texto-suave">La firma todavía no le ha compartido documentos.</p></section>';
+    const fil = hay.length > 1 ? `<div class="pa-btns pa-dcs-fil" role="group" aria-label="Carpetas">${[['', 'Todas', L.length], ...hay.map(c => [c, c, L.filter(x => x.carpeta === c).length])].map(([k, t, n]) => `<button type="button" class="pa-dcs-c" data-doc-c="${esc(k)}" aria-pressed="${S.docC === k}" title="${k ? 'Muestra solo ' + esc(t) : 'Muestra todos los documentos'}">${esc(t)} · ${n}</button>`).join('')}</div>` : '';
+    const busca = L.length > 12 ? `<label class="m-campo pa-campo pa-dcs-q"><span class="sr-only">Buscar documentos</span><input class="m-entrada" type="search" id="docQ" placeholder="Buscar por título, carpeta o nota" value="${esc(S.docQ)}" autocomplete="off"></label>` : '';
+    const n = L.filter(docVis).length;
+    return intro + `<section class="aud-card pa-tarjeta pa-dcs-lista">${fil}${busca}<div class="aud-in-lista" data-doc-lista>${L.map(x => filaDoc(x, true)).join('')}</div><p class="m-texto-suave" data-doc-nada${n ? ' hidden' : ''}>No hay documentos con ese filtro.</p></section>`;
+  }
+  function tarjetaDocs() {
+    if (!S.emp.docs || !S.docs.length) return '';
+    const L = S.docs.slice(0, 3);
+    return `<section class="aud-card pa-tarjeta"><div class="aud-in-lcab"><h3>Documentos de la firma</h3><span class="m-texto-suave">${pl(S.docs.length, 'documento', 'documentos')}</span></div><div class="aud-in-lista">${L.map(x => filaDoc(x, false)).join('')}</div>${S.docs.length > L.length ? `<div class="pa-btns"><a class="m-btn m-btn-secundario m-btn-sm" href="#/documentos" title="Abre todos los documentos que le compartió la firma">Ver todos · ${S.docs.length}</a></div>` : ''}</section>`;
+  }
+  function filtrarDocs() {
+    let n = 0;
+    document.querySelectorAll('[data-doc-lista] [data-doc]').forEach(f => { const x = S.docs.find(d => d.id === f.dataset.doc), v = !!x && docVis(x); f.hidden = !v; if (v) n++; });
+    document.querySelectorAll('[data-doc-c]').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.docC === S.docC)));
+    const z = document.querySelector('[data-doc-nada]'); if (z) z.hidden = n > 0;
+  }
+  async function abrirDoc(b) {
+    const bajar = 'docBajar' in b.dataset, id = b.dataset.docVer || b.dataset.docBajar;
+    if (D.demo) { aviso('En la demostración no hay archivo que abrir.', '', 3500); return; }
+    const v = bajar ? null : window.open('', '_blank');
+    if (v) v.opener = null;
+    b.disabled = true;
+    try {
+      const u = await D.abrirDoc(id, bajar);
+      if (bajar) { const a = document.createElement('a'); a.href = u; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+      else if (v) v.location = u; else window.open(u, '_blank', 'noopener');
+    } catch (e) { if (v) v.close(); aviso(traducir(e).message, 'mal', 7000); }
+    finally { b.disabled = false; }
   }
 
   function vistaCalendario() {
@@ -273,18 +398,34 @@
     return `<section class="aud-card pa-tarjeta"><h2>Mis envíos</h2><p class="m-texto-suave">Lo que envió desde este equipo. «En camino» quiere decir que la firma todavía no lo baja a su sistema; «Recibido por la firma» ya quedó guardado allá y se borró de la nube. El recibo se ve por 30 días.</p>
       <div class="pa-btns"><button type="button" class="m-btn m-btn-secundario m-btn-sm" data-recargar title="Vuelve a preguntar a la nube si la firma ya recibió sus envíos">Actualizar</button></div></section>
       <section class="aud-card pa-tarjeta">${L.length ? `<div class="aud-in-lista">${L.map(x => { const [t, c, s] = estadoEnvio(x); return `<div class="aud-in-fila pa-fila"><span class="aud-in-n"><b>${esc(x.titulo || TIPO_TXT[x.tipo])}</b><small>Enviado el ${esc(fHora(x.enviado))}${s ? ' · ' + esc(s) : ''}</small><small class="pa-cifra" title="Código de integridad del envío (SHA-256)">${esc((x.hash || '').slice(0, 16))}…</small></span><span class="aud-chip ${c}">${t}</span></div>`; }).join('')}</div>` : '<p class="m-texto-suave">Todavía no ha enviado nada desde este equipo.</p>'}</section>
-      ${otros.length ? `<section class="aud-card pa-tarjeta"><h3>En camino de otras personas de la empresa</h3><div class="aud-in-lista">${otros.map(b => `<div class="aud-in-fila pa-fila"><span class="aud-in-n"><b>${esc(TIPO_TXT[b.tipo] || b.tipo)}</b><small>${esc(b.enviado_nombre || '')} · ${esc(fHora(b.enviado))}</small></span><span class="aud-chip medio">En camino</span></div>`).join('')}</div></section>` : ''}`;
+      ${otros.length ? `<section class="aud-card pa-tarjeta"><h3>En camino de otras personas de la empresa</h3><div class="aud-in-lista">${otros.map(b => `<div class="aud-in-fila pa-fila"><span class="aud-in-n"><b>${esc(TIPO_TXT[/^ae:/.test(String(b.ref || '')) ? 'autoeval' : b.tipo] || b.tipo)}</b><small>${esc(b.enviado_nombre || '')} · ${esc(fHora(b.enviado))}</small></span><span class="aud-chip medio">En camino</span></div>`).join('')}</div></section>` : ''}`;
   }
 
   const volver = (h, t) => `<a class="m-btn m-btn-fantasma m-btn-sm" href="${h}" title="Regresa sin enviar; lo escrito queda guardado en este equipo">‹ ${t}</a>`;
   const pieEnviar = (txt, tit) => `<div class="pa-btns pa-btns-fin"><button type="submit" class="m-btn m-btn-primario" title="${esc(tit)}">${esc(txt)}</button></div>`;
 
   function vistaVisita(id) {
-    const p = S.pub.find(x => x.id === id && x.clase === 'visita'); if (!p) return noEsta();
+    const p = S.pub.find(x => x.id === id && x.clase === 'visita' && !esAE(x)); if (!p) return noEsta();
     const v = p.datos, b = leer(borKey(id), {}), u = ultimoDe(id);
     return `${volver('#/calendario', 'Calendario')}<section class="aud-card pa-tarjeta"><span class="aud-eti">Checklist · visita del ${esc(fLarga(v.fecha))}</span><h2>${esc(v.area)}</h2><p class="m-texto-suave">Conteste lo que sabe. Si algo no se cumple, escriba qué pasa. El auditor lo revisa con usted el día de la visita.${u ? ' Ya envió este checklist el ' + esc(fHora(u.enviado)) + '; si lo envía otra vez, la firma ve los dos.' : ''}</p></section>
       <form class="aud-card pa-tarjeta pa-form" data-form="checklist" data-ref="${esc(id)}">${(v.secciones || []).map(([t, Q], si) => `${t && t !== v.area ? `<p class="pa-sec">${esc(t)}</p>` : ''}${Q.map((q, qi) => { const k = si + '.' + qi, x = b[k] || {}; return `<fieldset class="pa-q pa-fs"><legend class="sr-only">${esc(q)}</legend><b>${esc(q)}</b><div class="pa-opciones">${[['si', 'Sí'], ['no', 'No'], ['na', 'No aplica']].map(([r, t2]) => `<label class="pa-op ${r}"><input type="radio" name="r${k}" value="${r}" ${x.r === r ? 'checked' : ''} data-k="${k}"><span>${t2}</span></label>`).join('')}</div><label class="m-campo pa-campo"><span class="sr-only">Nota</span><input class="m-entrada" data-n="${k}" value="${esc(x.n || '')}" placeholder="${x.r === 'no' ? 'Qué pasa (obligatorio si es No)' : 'Nota (opcional)'}"></label></fieldset>`; }).join('')}`).join('')}
         <p class="erp-error pa-error" data-error hidden></p>${pieEnviar('Enviar el checklist', 'Envía sus respuestas a la firma')}</form>`;
+  }
+
+  const OP_AE = [['si', 'Sí'], ['parte', 'En parte'], ['no', 'No'], ['na', 'No aplica']];
+  const notaAE = r => r === 'no' || r === 'parte' ? 'Qué pasa (obligatorio)' : 'Comentario (opcional)';
+  function vistaAutoeval(id) {
+    const p = S.pub.find(x => x.id === id && esAE(x)); if (!p) return noEsta();
+    const v = p.datos, b = leer(borKey(id), {}), R = b.r || {}, u = ultimoDe(id), Q = preguntasAE(v);
+    const quien = b.quien != null ? b.quien : (S.emp.nombre || ''), cargo = b.cargo != null ? b.cargo : '';
+    let sec = -1;
+    return `${volver('#/', 'Inicio')}<section class="aud-card pa-tarjeta"><span class="aud-eti">Autoevaluación de control interno · ${esc(v.periodo || '')}${v.lim ? ' · para el ' + esc(fLarga(v.lim)) : ''}</span><h2>${esc(v.area)}</h2><p class="m-texto-suave">Son ${pl(Q.length, 'pregunta', 'preguntas')} sobre cómo se controla el trabajo de su área, ordenadas por los cinco componentes del control interno (COSO 2013). Conteste «Sí», «En parte», «No» o «No aplica». Si contesta «No» o «En parte», cuente qué pasa. Lo que contesta se guarda en este equipo mientras llena: puede seguir después.${u ? ' Ya la envió el ' + esc(fHora(u.enviado)) + '; si la envía otra vez, la firma ve las dos.' : ''}</p></section>
+      <form class="aud-card pa-tarjeta pa-form" data-form="autoeval" data-ref="${esc(id)}" novalidate>
+        <div class="pa-dos"><label class="m-campo pa-campo"><span>Quién contesta</span><input class="m-entrada" data-h="quien" value="${esc(quien)}" autocomplete="name" required></label><label class="m-campo pa-campo"><span>Cargo</span><input class="m-entrada" data-h="cargo" value="${esc(cargo)}" autocomplete="organization-title" placeholder="Por ejemplo: Jefe de tesorería" required></label></div>
+        <div class="pa-ae-avance" data-avance aria-live="polite"></div>
+        ${Q.map(q => { const x = R[q.k] || {}, cab = q.si !== sec ? (sec = q.si, `<p class="pa-sec">${esc(q.s)}</p>`) : ''; return `${cab}<fieldset class="pa-q pa-fs"><legend class="sr-only">${esc(q.t)}</legend><b>${esc(q.t)}</b><div class="pa-opciones">${OP_AE.map(([r, t2]) => `<label class="pa-op ${r}"><input type="radio" name="r${esc(q.k)}" value="${r}" ${x.r === r ? 'checked' : ''} data-k="${esc(q.k)}"><span>${t2}</span></label>`).join('')}</div><label class="m-campo pa-campo"><span class="sr-only">Comentario</span><input class="m-entrada" data-n="${esc(q.k)}" value="${esc(x.n || '')}" placeholder="${notaAE(x.r)}"></label></fieldset>`; }).join('')}
+        <p class="erp-error pa-error" data-error hidden></p>
+        <div class="pa-btns pa-btns-fin"><button type="button" class="m-btn m-btn-secundario" data-seguir title="Guarda lo contestado en este equipo y regresa al inicio; puede seguir después">Guardar y seguir después</button><button type="submit" class="m-btn m-btn-primario" title="Envía la autoevaluación a la firma">Enviar la autoevaluación</button></div></form>`;
   }
 
   function vistaRec(id) {
@@ -345,7 +486,7 @@
   function leerForm(form) {
     const tipo = form.dataset.form, ref = form.dataset.ref || '', b = {};
     form.querySelectorAll('[data-h]').forEach(el => { b[el.dataset.h] = el.value; });
-    if (tipo === 'checklist') { const r = {}; form.querySelectorAll('input[type=radio]:checked').forEach(el => { r[el.dataset.k] = { r: el.value }; }); form.querySelectorAll('[data-n]').forEach(el => { const k = el.dataset.n; if (el.value.trim()) r[k] = Object.assign(r[k] || {}, { n: el.value.trim() }); }); return r; }
+    if (tipo === 'checklist' || tipo === 'autoeval') { const r = {}; form.querySelectorAll('input[type=radio]:checked').forEach(el => { r[el.dataset.k] = { r: el.value }; }); form.querySelectorAll('[data-n]').forEach(el => { const k = el.dataset.n; if (el.value.trim()) r[k] = Object.assign(r[k] || {}, { n: el.value.trim() }); }); if (tipo === 'checklist') return r; b.r = r; }
     if (tipo === 'plan') { b.acc = {}; form.querySelectorAll('[data-a]').forEach(el => { const [id, k] = el.dataset.a.split('|'); (b.acc[id] = b.acc[id] || {})[k] = el.value; }); }
     if (tipo === 'arqueo') { b.c = {}; form.querySelectorAll('[data-den]').forEach(el => { if (el.value.trim()) b.c[el.dataset.den] = el.value.trim(); }); }
     if (tipo === 'conteo') { b.fil = []; form.querySelectorAll('[data-f]').forEach(el => { const [i, k] = el.dataset.f.split('|'); (b.fil[+i] = b.fil[+i] || {})[k] = el.value; }); b.fil = b.fil.filter(Boolean); }
@@ -354,6 +495,12 @@
   const claveBor = form => form.dataset.form === 'arqueo' || form.dataset.form === 'conteo' ? form.dataset.form : form.dataset.ref;
 
   function refrescarTotales(form) {
+    if (form.dataset.form === 'autoeval') {
+      const a = form.querySelector('[data-avance]'); if (!a) return;
+      const tot = form.querySelectorAll('fieldset.pa-q').length, n = form.querySelectorAll('input[type=radio]:checked').length, pc = tot ? Math.round(n / tot * 100) : 0;
+      a.innerHTML = `<span>${n} de ${tot} contestadas</span><span class="pa-ae-barra" aria-hidden="true"><i style="transform:scaleX(${pc / 100})"></i></span>`;
+      return;
+    }
     const t = form.querySelector('[data-total]'); if (!t) return;
     const b = leerForm(form);
     if (form.dataset.form === 'arqueo') {
@@ -374,6 +521,20 @@
       if (sinNota) return mal(`Escriba qué pasa en ${pl(sinNota, 'la respuesta «No»', 'las respuestas «No»')}.`);
       datos = { visita_id: v.visita_id, area_id: v.area_id || 'rutina', area: v.area, fecha: v.fecha, contestadas: r, total, r: b };
       titulo = `Checklist de ${v.area} · visita del ${fCorta(v.fecha)}`;
+    }
+    if (tipo === 'autoeval') {
+      const p = S.pub.find(x => x.id === ref); if (!p) return mal('Esta autoevaluación ya no está publicada. Actualice la página.');
+      const v = p.datos, Q = preguntasAE(v), R = b.r || {};
+      if (!limpio(b.quien)) return mal('Escriba quién contesta.');
+      if (!limpio(b.cargo)) return mal('Escriba su cargo.');
+      const falta = Q.filter(q => !(R[q.k] && R[q.k].r)).length;
+      if (falta) return mal(falta === 1 ? 'Falta 1 pregunta por contestar.' : `Faltan ${falta} preguntas por contestar.`);
+      const sinNota = Q.filter(q => (R[q.k].r === 'no' || R[q.k].r === 'parte') && !limpio(R[q.k].n)).length;
+      if (sinNota) return mal(`Falta contar qué pasa en ${pl(sinNota, 'respuesta', 'respuestas')} «No» o «En parte».`);
+      const r = {}; Q.forEach(q => { r[q.k] = { r: R[q.k].r, n: String(R[q.k].n || '').trim(), t: q.t, c: q.c }; });
+      const cu = Q.filter(q => r[q.k].r !== 'na'), pts = cu.reduce((s, q) => s + (r[q.k].r === 'si' ? 1 : r[q.k].r === 'parte' ? 0.5 : 0), 0);
+      datos = { autoeval_id: v.autoeval_id, area_id: v.area_id || p.area_id || '', area: v.area, per: v.per || '', periodo: v.periodo || '', quien: limpio(b.quien), cargo: limpio(b.cargo), contestadas: Q.length, total: Q.length, fortaleza: cu.length ? Math.round(pts / cu.length * 100) : null, r };
+      titulo = `Autoevaluación de ${v.area} · ${v.periodo || ''}`;
     }
     if (tipo === 'plan') {
       const p = S.pub.find(x => x.id === ref), x = p.datos;
@@ -405,12 +566,12 @@
     }
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
-      const r = await D.enviar(S.emp.empresa_id, audActual(), tipo, ref, datos);
+      const r = await D.enviar(S.emp.empresa_id, audActual(), tipo === 'autoeval' ? 'checklist' : tipo, ref, datos);
       guardarEnvio({ id: r.id, hash: r.hash, enviado: r.enviado, tipo, ref, titulo });
       quitar(borKey(claveBor(form)));
       S.cargado = 0;
       const f = hoja('Enviado', `<div class="pa-sello"><b>Su envío va en camino a la firma.</b><span>Cuando la firma lo baje a su sistema, en «Mis envíos» dirá «Recibido por la firma».</span><span class="m-texto-suave">Código de integridad</span><span class="pa-cifra">${esc(r.hash || 'Se calcula en la nube')}</span></div>`, '<button type="button" class="m-btn m-btn-primario" data-cerrar title="Cierra este aviso">Listo</button>');
-      f.querySelector('[data-cerrar]').addEventListener('click', () => { location.hash = tipo === 'plan' ? '#/plan' : tipo === 'checklist' ? '#/calendario' : '#/envios'; });
+      f.querySelector('[data-cerrar]').addEventListener('click', () => { location.hash = tipo === 'plan' ? '#/plan' : tipo === 'checklist' ? '#/calendario' : tipo === 'autoeval' ? '#/' : '#/envios'; });
     } catch (e) { mal(traducir(e).message); }
     finally { btn.disabled = false; }
   }
@@ -419,8 +580,8 @@
     const form = $app.querySelector('form[data-form]'); if (!form) return;
     const k = borKey(claveBor(form)); let t = null;
     const guardarBor = () => { clearTimeout(t); t = setTimeout(() => poner(k, leerForm(form)), 300); };
-    form.addEventListener('input', e => { guardarBor(); if (e.target.matches('[data-den], [data-h], [data-f]')) refrescarTotales(form); });
-    form.addEventListener('change', e => { guardarBor(); const el = e.target; if (el.type === 'radio') { const n = form.querySelector(`[data-n="${el.dataset.k}"]`); if (n) n.placeholder = el.value === 'no' ? 'Qué pasa (obligatorio si es No)' : 'Nota (opcional)'; } });
+    form.addEventListener('input', e => { guardarBor(); if (form.dataset.form === 'autoeval' || e.target.matches('[data-den], [data-h], [data-f]')) refrescarTotales(form); });
+    form.addEventListener('change', e => { guardarBor(); const el = e.target; if (el.type === 'radio') { const n = form.querySelector(`[data-n="${el.dataset.k}"]`); if (n) n.placeholder = form.dataset.form === 'autoeval' ? notaAE(el.value) : el.value === 'no' ? 'Qué pasa (obligatorio si es No)' : 'Nota (opcional)'; } });
     form.addEventListener('submit', e => { e.preventDefault(); enviarForm(form); });
     const mas = form.querySelector('[data-masfila]');
     if (mas) mas.addEventListener('click', () => { const box = form.querySelector('[data-filas]'), i = box.querySelectorAll('[data-fila]').length; if (i >= 60) { aviso('Máximo 60 productos por conteo.', 'mal'); return; } box.insertAdjacentHTML('beforeend', filaConteo({}, i)); const n = box.querySelector(`[data-f="${i}|cod"]`); if (n) n.focus(); });
@@ -469,7 +630,7 @@
   function escogerEmpresa() {
     const L = (S.yo && S.yo.empresas) || [];
     const f = hoja('¿A qué empresa entra?', `<div class="aud-in-lista">${L.map(m => `<button type="button" class="aud-in-fila pa-fila pa-fila-btn" data-e="${esc(m.empresa_id)}" title="Entra a ${esc(m.empresa)}"><span class="aud-in-n"><b>${esc(m.empresa)}</b><small>${esc(rolTxt(m))}</small></span><span class="pa-flecha" aria-hidden="true">›</span></button>`).join('')}</div>`, '');
-    f.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', async () => { S.emp = L.find(m => m.empresa_id === b.dataset.e); poner(K.emp, S.emp.empresa_id); f.cerrar(); S.cargado = 0; location.hash = '#/'; await pintar(); }));
+    f.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', async () => { S.emp = L.find(m => m.empresa_id === b.dataset.e); poner(K.emp, S.emp.empresa_id); f.cerrar(); S.cargado = 0; S.docC = ''; S.docQ = ''; location.hash = '#/'; await pintar(); }));
   }
 
   async function arrancar() {
@@ -487,12 +648,15 @@
     try { await cargar(forzar); } catch (e) { aviso(traducir(e).message, 'mal', 7000); }
     const y = window.scrollY;
     let cuerpo = '', nav = '#/';
-    if (!ruta) cuerpo = vistaInicio();
+    if (!conAud()) cuerpo = S.emp.docs ? vistaDocumentos() : '<section class="aud-card pa-tarjeta"><h2>Sin documentos</h2><p class="m-texto-suave">Su acceso todavía no incluye documentos. Pídalo a la firma.</p></section>';
+    else if (!ruta) cuerpo = vistaInicio();
+    else if (ruta === 'documentos') { cuerpo = S.emp.docs ? vistaDocumentos() : vistaInicio(); nav = S.emp.docs ? h : '#/'; }
     else if (ruta === 'calendario') { cuerpo = vistaCalendario(); nav = h; }
     else if (ruta === 'plan') { cuerpo = vistaPlan(); nav = h; }
     else if (ruta === 'envios') { cuerpo = vistaEnvios(); nav = h; }
     else if (ruta === 'visita') { cuerpo = vistaVisita(id); nav = '#/calendario'; }
     else if (ruta === 'rec') { cuerpo = vistaRec(id); nav = '#/plan'; }
+    else if (ruta === 'autoeval') { cuerpo = vistaAutoeval(id); nav = '#/autoeval'; }
     else if (ruta === 'req') cuerpo = vistaReq(id);
     else if (ruta === 'arqueo') cuerpo = vistaArqueo();
     else if (ruta === 'conteo') cuerpo = vistaConteo();
@@ -505,6 +669,7 @@
       document.querySelectorAll('#menu a').forEach(x => { if (x.getAttribute('href') === nav) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     } else { $app.innerHTML = marco(cuerpo, nav); S.marcoDe = clave; }
     enlazarForm();
+    const dq = document.getElementById('docQ'); if (dq) dq.addEventListener('input', () => { S.docQ = dq.value; filtrarDocs(); });
     if (S.ultRuta === h) window.scrollTo(0, y); else window.scrollTo(0, 0);
     S.ultRuta = h;
   }
@@ -516,6 +681,9 @@
     if ('menu' in b.dataset) { const ap = document.getElementById('vApp'), ab = !ap.hasAttribute('data-menu-abierto'); ap.toggleAttribute('data-menu-abierto', ab); b.setAttribute('aria-expanded', String(ab)); const v = $app.querySelector('[data-menu-velo]'); if (v) v.classList.toggle('ver', ab); return; }
     if ('salir' in b.dataset) { confirmar('¿Salir?', 'Se cierra su sesión en este equipo. Lo que dejó a medias se queda guardado aquí.', 'Salir', async () => { await D.salir(); S.yo = null; S.emp = null; location.hash = ''; vistaEntrar(); }); return; }
     if ('empresa' in b.dataset) { escogerEmpresa(); return; }
+    if ('docC' in b.dataset) { S.docC = b.dataset.docC; filtrarDocs(); return; }
+    if ('docVer' in b.dataset || 'docBajar' in b.dataset) { abrirDoc(b); return; }
+    if ('seguir' in b.dataset) { const f = b.closest('form[data-form]'); if (!f) return; poner(borKey(claveBor(f)), leerForm(f)); aviso('Guardado en este equipo. Puede seguir cuando quiera.', 'ok'); location.hash = '#/'; return; }
     if ('recargar' in b.dataset) { b.disabled = true; await pintar(true); aviso('Actualizado.', 'ok', 2000); }
   });
   window.addEventListener('hashchange', () => { if (!ES_FIRMA) pintar(); });

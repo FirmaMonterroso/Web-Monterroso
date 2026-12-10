@@ -49,6 +49,11 @@ textarea.m-entrada { min-height: 88px; resize: vertical; padding-block: 10px; }
 .pa-op input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 2px; }
 .pa-op input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--sobre-primary); }
 .pa-op.no input:checked + span { background: var(--peligro); border-color: var(--peligro); color: var(--sobre-peligro, #fff); }
+.pa-op.parte input:checked + span { background: var(--aviso); border-color: var(--aviso); color: var(--sobre-aviso, #fff); }
+.pa-ae-avance { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border-radius: 12px; background: var(--bg3); font-weight: 600; font-size: 14px; }
+.pa-ae-avance:empty { display: none; }
+.pa-ae-barra { flex: 1 1 160px; min-width: 0; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text-muted) 18%, transparent); overflow: hidden; }
+.pa-ae-barra i { display: block; width: 100%; height: 100%; background: var(--primary); transform-origin: left center; transition: transform 200ms var(--ease-out); }
 .pa-sec { margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 
 .pa-tabla { display: grid; gap: 8px; }
@@ -116,5 +121,24 @@ textarea.m-entrada { min-height: 88px; resize: vertical; padding-block: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .pa-aviso, .pa-hoja { animation-name: pa-fondo; }
   .pa-op span, .pa-fila-btn { transition-property: background-color, border-color, color; }
+  .pa-ae-barra i { transition: none; }
   .pa-fila-btn:active, .pa-op input:active + span { transform: none; }
 }
+
+.pa-dcs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; }
+.pa-dcs .aud-in-n small { overflow-wrap: anywhere; }
+.pa-dcs-nota { color: var(--text); font-style: italic; }
+.pa-dcs-acc { gap: 8px; }
+.pa-dcs-b { display: inline-flex; align-items: center; gap: 6px; }
+.m-btn.pa-dcs-b svg { width: 16px; height: 16px; flex: 0 0 16px; display: block; }
+.pa-dcs-b:active, .pa-dcs-c:active { transform: scale(0.97); }
+.m-btn.m-btn-salida { background: var(--salida-bg); color: var(--salida-tx); border-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .m-btn.m-btn-salida:hover { background: var(--salida-bg-h, var(--salida-bg)); } .pa-dcs-c:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--hairline)); } }
+.pa-dcs-c { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out); }
+.pa-dcs-c:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pa-dcs-lista { display: grid; gap: 12px; }
+.pa-dcs-fil { gap: 8px; }
+.pa-dcs-c[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pa-dcs-q .m-entrada { width: 100%; box-sizing: border-box; }
+@container (max-width: 520px) { .pa-dcs { grid-template-columns: minmax(0, 1fr); } .pa-dcs-acc { justify-content: flex-start; } }
+@media (max-width: 560px) { .pa-dcs { grid-template-columns: minmax(0, 1fr); } .pa-dcs-acc { justify-content: flex-start; } }
