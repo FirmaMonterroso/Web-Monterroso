@@ -178,16 +178,18 @@
     async entrar(correo, clave) { const r = await D.sb.auth.signInWithPassword({ email: limpio(correo).toLowerCase(), password: clave }); if (r.error) throw traducir(r.error); D.uid = r.data.user.id; return D.hola(); },
     async aceptar(correo, codigo, clave, nombre) {
       const email = limpio(correo).toLowerCase();
+      const confirmar = async () => { const c = await D.sb.rpc('comun_confirmar_codigo', { p_correo: email, p_codigo: codigo }); if (c.error || c.data !== true) throw new Error('Su acceso quedó creado, pero falta confirmarlo. Revise el código o avise a la firma.'); const z = await D.sb.auth.signInWithPassword({ email, password: clave }); if (z.error) throw traducir(z.error); return z; };
       let r = await D.sb.auth.signInWithPassword({ email, password: clave });
+      if (r.error && /email not confirmed/i.test(r.error.message || '')) r = await confirmar();
       if (r.error) {
         if (!/invalid login credentials/i.test(r.error.message || '')) throw traducir(r.error);
-        const s = await D.sb.auth.signUp({ email, password: clave, options: { data: { nombre: limpio(nombre) } } });
+        let s = await D.sb.auth.signUp({ email, password: clave, options: { data: { nombre: limpio(nombre) }, emailRedirectTo: location.origin + location.pathname } });
         if (s.error) { if (/already (been )?registered|already exists/i.test(s.error.message || '')) throw new Error('Ese correo ya tiene acceso: escriba la contraseña que ya usa.'); throw traducir(s.error); }
-        if (!s.data.session) throw new Error('Su acceso quedó creado, pero falta confirmarlo. Avise a la firma.');
+        if (!s.data.session) s = await confirmar();
         r = s;
       }
       D.uid = r.data.user.id;
-      return portalesDe(await D.rpc('comun_aceptar', { p_codigo: codigo, p_nombre: limpio(nombre) }));
+      const h = await D.rpc('comun_aceptar', { p_codigo: codigo, p_nombre: limpio(nombre) }); if (h && h.error) throw new Error(h.error); return portalesDe(h);
     },
     async olvide(correo) { const r = await D.sb.auth.resetPasswordForEmail(limpio(correo).toLowerCase(), { redirectTo: location.origin + location.pathname }); if (r.error) throw traducir(r.error); },
     async claveNueva(clave) { const r = await D.sb.auth.updateUser({ password: clave }); if (r.error) throw traducir(r.error); },
@@ -281,7 +283,7 @@
         <div class="aud-bm" role="group"><span class="erp-bm-etq">Empresa</span><span class="aud-bm-elegir"><span>${esc(m.empresa)}</span></span></div>
         <div class="erp-bm-donde" id="bmDonde"><span>Portal del cliente</span><i>›</i><b>${esc(tit)}</b></div></header>
       <main id="contenido" class="m-contenido"><div class="aud-vista">
-        <div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(aud ? CFG.nombre || 'M ONE Assurance' : 'Portal de la firma')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>${esc(tit)}</b><button type="button" class="erp-recargar" data-recargar title="Trae lo último que publicó la firma" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></span></div></div>
+        <div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(aud ? CFG.auditoria || 'M ONE Assurance' : 'Portal de la firma')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>${esc(tit)}</b><button type="button" class="erp-recargar" data-recargar title="Trae lo último que publicó la firma" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></span></div></div>
         <div class="aud-app aud-in pa-cuerpo">${D.demo ? cinta('Esto es una demostración con datos de ejemplo: lo que llene y envíe se queda en este equipo.') : ''}${cuerpo}</div>
       </div></main>
     </div><div class="erp-menu-velo" data-menu-velo></div>`;
@@ -588,42 +590,62 @@
     refrescarTotales(form);
   }
 
+  const PA_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>', PA_OJO_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  let paCampoN = 0;
+  const campoClave = (nombre, etiqueta, auto, ayuda) => { const id = 'paClave' + (++paCampoN); return `<div class="m-campo pa-campo"><label for="${id}">${esc(etiqueta)}</label><div class="m-clave pa-clave"><input class="m-entrada" id="${id}" type="password" name="${nombre}" autocomplete="${auto}"${auto === 'new-password' ? ' minlength="8"' : ''} required><button type="button" data-ver-clave aria-label="Mostrar contraseña" aria-pressed="false" title="Muestra u oculta la contraseña">${PA_OJO}</button></div>${ayuda ? `<small>${esc(ayuda)}</small>` : ''}</div>`; };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ver-clave]'); if (!b) return; const i = b.parentElement.querySelector('input'); const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? PA_OJO_NO : PA_OJO; b.setAttribute('aria-pressed', String(ver)); b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); i.focus(); const n = i.value.length; try { i.setSelectionRange(n, n); } catch { return; } });
+  document.addEventListener('input', e => { const i = e.target; if (!i.closest || !i.matches('.pa-form [aria-invalid]')) return; i.removeAttribute('aria-invalid'); const er = i.closest('.pa-form').querySelector('.pa-error'); if (er) er.hidden = true; });
+  const PA_FALTA = { correo: 'Escriba su correo.', codigo: 'Escriba el código que le dio la firma.', nombre: 'Escriba su nombre.', clave: 'Escriba su contraseña.' };
+  function revisarForm(fm) {
+    const er = fm.querySelector('.pa-error'); fm.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+    for (const i of fm.querySelectorAll('input[required]')) {
+      const v = i.value.trim(); let m = '';
+      if (!v) m = PA_FALTA[i.name] || 'Llene este campo.';
+      else if (i.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) m = 'Ese correo no parece completo: revise que tenga @ y el dominio.';
+      else if (i.minLength > 0 && i.value.length < i.minLength) m = `La contraseña lleva por lo menos ${i.minLength} letras o números.`;
+      if (m) { i.setAttribute('aria-invalid', 'true'); if (er) { er.textContent = m; er.hidden = false; } i.focus(); return false; }
+    }
+    if (er) er.hidden = true; return true;
+  }
+  const correoEscrito = () => { const i = $app.querySelector('[data-entrar] [name=correo]'); return ((i && i.value) || (S.yo && S.yo.correo) || '').trim(); };
   function vistaEntrar(msg) {
     const demo = D.demo;
     $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">${esc(CFG.sub || 'Portal del cliente')}</h1></div>
       ${demo ? `<div class="pa-cinta pa-cinta-r"><b>Falta conectar la nube.</b><span>Mientras tanto puede ver una demostración con datos de ejemplo.</span></div>
         <div class="pa-btns"><button type="button" class="m-btn m-btn-primario pa-ancho-total" data-demo title="Abre el portal con datos de ejemplo; nada sale de este equipo">Ver la demostración</button></div>`
-      : `<form class="pa-form" data-entrar><label class="m-campo pa-campo"><span>Correo</span><input class="m-entrada" type="email" name="correo" autocomplete="username" required></label><label class="m-campo pa-campo"><span>Contraseña</span><input class="m-entrada" type="password" name="clave" autocomplete="current-password" required></label>${msg ? `<p class="erp-error pa-error">${esc(msg)}</p>` : '<p class="erp-error pa-error" data-error hidden></p>'}
+      : `<form class="pa-form" data-entrar novalidate><div class="m-campo pa-campo"><label for="paCorreo">Correo</label><input class="m-entrada" id="paCorreo" type="email" name="correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></div>${campoClave('clave', 'Contraseña', 'current-password')}${msg ? `<p class="erp-error pa-error" role="alert">${esc(msg)}</p>` : '<p class="erp-error pa-error" data-error role="alert" hidden></p>'}
         <button type="submit" class="m-btn m-btn-primario" title="Entra con su correo y contraseña">Entrar</button></form>
         <div class="pa-btns pa-btns-lados"><button type="button" class="m-btn m-btn-secundario m-btn-sm" data-codigo title="Para quien recibió un código de invitación de la firma">Tengo un código de invitación</button><button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-olvide title="Le llega un correo para poner una contraseña nueva">Olvidé mi contraseña</button></div>`}
-      <p class="m-acceso-pie">${esc(CFG.nombre || 'M ONE Assurance')} · Un servicio de ${esc(CFG.firma || 'Auditores & Consultores MONTERROSO')}</p></section></div></div>`;
+      <p class="m-acceso-pie">${esc(CFG.nombre || 'ONE Control')} · Un servicio de ${esc(CFG.firma || 'Auditores & Consultores MONTERROSO')}</p></section></div></div>`;
     const f = $app.querySelector('[data-entrar]');
-    if (f) f.addEventListener('submit', async e => { e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true; try { S.yo = await D.entrar(f.correo.value, f.clave.value); await arrancar(); } catch (x) { const el = f.querySelector('.pa-error'); el.textContent = x.message; el.hidden = false; } finally { b.disabled = false; } });
+    if (f) f.addEventListener('submit', async e => { e.preventDefault(); if (!revisarForm(f)) return; const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Entrando…'; try { S.yo = await D.entrar(f.correo.value, f.clave.value); await arrancar(); } catch (x) { const el = f.querySelector('.pa-error'); el.textContent = x.message; el.hidden = false; } finally { b.disabled = false; b.textContent = 'Entrar'; } });
     const dm = $app.querySelector('[data-demo]'); if (dm) dm.addEventListener('click', async () => { S.yo = await D.hola(); await arrancar(); });
     const cd = $app.querySelector('[data-codigo]'); if (cd) cd.addEventListener('click', hojaCodigo);
     const ol = $app.querySelector('[data-olvide]'); if (ol) ol.addEventListener('click', hojaOlvide);
   }
   function hojaCodigo() {
-    const f = hoja('Tengo un código de invitación', `<form class="pa-form" data-acep><p class="m-texto-suave">Con el código que le dio la firma crea su contraseña. Si ya tiene acceso a otra empresa, escriba la contraseña que ya usa.</p>
+    const f = hoja('Tengo un código de invitación', `<form class="pa-form" data-acep novalidate><p class="m-texto-suave">Con el código que le dio la firma crea su contraseña. Si ya tiene acceso a otra empresa, escriba la contraseña que ya usa.</p>
       <label class="m-campo pa-campo"><span>Su correo</span><input class="m-entrada" type="email" name="correo" autocomplete="username" required></label>
       <label class="m-campo pa-campo"><span>Código</span><input class="m-entrada" name="codigo" autocapitalize="characters" autocomplete="one-time-code" required></label>
       <label class="m-campo pa-campo"><span>Su nombre</span><input class="m-entrada" name="nombre" autocomplete="name" required></label>
-      <label class="m-campo pa-campo"><span>Contraseña</span><input class="m-entrada" type="password" name="clave" autocomplete="new-password" minlength="8" required><small>Por lo menos 8 letras o números.</small></label><p class="erp-error pa-error" data-error hidden></p></form>`,
+      ${campoClave('clave', 'Contraseña', 'new-password', 'Por lo menos 8 letras o números. Si ya tiene acceso a otra empresa, la misma que ya usa.')}<p class="erp-error pa-error" data-error role="alert" hidden></p></form>`,
       '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Regresa sin entrar">Cancelar</button><button type="button" class="m-btn m-btn-primario m-btn-sm" data-ok title="Crea su acceso y entra">Entrar</button>');
     const fm = f.querySelector('form');
-    const ir = async () => { const b = f.querySelector('[data-ok]'), er = fm.querySelector('[data-error]'); if (!fm.reportValidity()) return; b.disabled = true; try { S.yo = await D.aceptar(fm.correo.value, fm.codigo.value, fm.clave.value, fm.nombre.value); f.cerrar(); aviso('Bienvenido.', 'ok'); await arrancar(); } catch (x) { er.textContent = x.message; er.hidden = false; } finally { b.disabled = false; } };
+    { const c0 = correoEscrito(); if (c0) { fm.correo.value = c0; setTimeout(() => fm.codigo.focus(), 60); } }
+    const ir = async () => { const b = f.querySelector('[data-ok]'), er = fm.querySelector('[data-error]'); if (!revisarForm(fm)) return; b.disabled = true; try { S.yo = await D.aceptar(fm.correo.value, fm.codigo.value, fm.clave.value, fm.nombre.value); f.cerrar(); aviso('Bienvenido.', 'ok'); await arrancar(); } catch (x) { er.textContent = x.message; er.hidden = false; } finally { b.disabled = false; } };
     f.querySelector('[data-ok]').addEventListener('click', ir); fm.addEventListener('submit', e => { e.preventDefault(); ir(); });
   }
   function hojaOlvide() {
-    const f = hoja('Olvidé mi contraseña', '<form class="pa-form"><label class="m-campo pa-campo"><span>Su correo</span><input class="m-entrada" type="email" name="correo" autocomplete="username" required></label><p class="m-texto-suave">Le llega un correo con un enlace. Al abrirlo, aquí mismo pone su contraseña nueva.</p><p class="erp-error pa-error" data-error hidden></p></form>',
+    setTimeout(() => { const i = document.querySelector('.pa-hoja input[name=correo]'), c0 = correoEscrito(); if (i && c0 && !i.value) i.value = c0; }, 0);
+    const f = hoja('Olvidé mi contraseña', '<form class="pa-form" novalidate><label class="m-campo pa-campo"><span>Su correo</span><input class="m-entrada" type="email" name="correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label><p class="m-texto-suave">Le llega un correo con un enlace. Al abrirlo, aquí mismo pone su contraseña nueva.</p><p class="erp-error pa-error" data-error role="alert" hidden></p></form>',
       '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Regresa sin mandar el correo">Cancelar</button><button type="button" class="m-btn m-btn-primario m-btn-sm" data-ok title="Manda el correo para cambiar la contraseña">Mandar el correo</button>');
-    const fm = f.querySelector('form'), ir = async () => { if (!fm.reportValidity()) return; const b = f.querySelector('[data-ok]'); b.disabled = true; try { await D.olvide(fm.correo.value); f.cerrar(); aviso('Listo: revise su correo.', 'ok', 6000); } catch (x) { const er = fm.querySelector('[data-error]'); er.textContent = x.message; er.hidden = false; } finally { b.disabled = false; } };
+    const fm = f.querySelector('form'), ir = async () => { if (!revisarForm(fm)) return; const b = f.querySelector('[data-ok]'); b.disabled = true; try { await D.olvide(fm.correo.value); f.cerrar(); aviso('Listo: revise su correo.', 'ok', 6000); } catch (x) { const er = fm.querySelector('[data-error]'); er.textContent = x.message; er.hidden = false; } finally { b.disabled = false; } };
     f.querySelector('[data-ok]').addEventListener('click', ir); fm.addEventListener('submit', e => { e.preventDefault(); ir(); });
   }
   function hojaClaveNueva() {
-    const f = hoja('Contraseña nueva', '<form class="pa-form"><label class="m-campo pa-campo"><span>Contraseña nueva</span><input class="m-entrada" type="password" name="clave" autocomplete="new-password" minlength="8" required><small>Por lo menos 8 letras o números.</small></label><p class="erp-error pa-error" data-error hidden></p></form>',
+    const f = hoja('Contraseña nueva', `<form class="pa-form" novalidate>${campoClave('clave', 'Contraseña nueva', 'new-password', 'Por lo menos 8 letras o números.')}<p class="erp-error pa-error" data-error role="alert" hidden></p></form>`,
       '<button type="button" class="m-btn m-btn-primario m-btn-sm" data-ok title="Guarda su contraseña nueva">Guardar</button>');
-    const fm = f.querySelector('form'), ir = async () => { if (!fm.reportValidity()) return; try { await D.claveNueva(fm.clave.value); f.cerrar(); aviso('Contraseña cambiada.', 'ok'); S.yo = await D.hola(); await arrancar(); } catch (x) { const er = fm.querySelector('[data-error]'); er.textContent = x.message; er.hidden = false; } };
+    const fm = f.querySelector('form'), ir = async () => { if (!revisarForm(fm)) return; try { await D.claveNueva(fm.clave.value); f.cerrar(); aviso('Contraseña cambiada.', 'ok'); S.yo = await D.hola(); await arrancar(); } catch (x) { const er = fm.querySelector('[data-error]'); er.textContent = x.message; er.hidden = false; } };
     f.querySelector('[data-ok]').addEventListener('click', ir); fm.addEventListener('submit', e => { e.preventDefault(); ir(); });
   }
 
@@ -730,7 +752,7 @@
     const t = new URLSearchParams(location.search).get('t') || '';
     const cab = `<header class="erp-barra-mes pa-firma-barra" id="barraMes">${mone('Assurance')}<div class="erp-bm-donde"><span>Firma de documento</span><i>›</i><b>${esc(CFG.firma || 'Auditores & Consultores MONTERROSO')}</b></div><span class="pa-firma-modo">${botonModo()}</span></header>`;
     const avisoNube = NUBE ? '' : cinta('Esto es una demostración: el documento es de ejemplo y la firma no sale de este equipo.');
-    const caja = c => { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-app pa-sin-menu" id="vApp">${cab}<main id="contenido" class="m-contenido"><div class="aud-vista"><div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(CFG.nombre || 'M ONE Assurance')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>Firma de documento</b></span></div></div><div class="aud-app aud-in pa-cuerpo">${avisoNube}${c}</div></div></main></div>`; };
+    const caja = c => { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-app pa-sin-menu" id="vApp">${cab}<main id="contenido" class="m-contenido"><div class="aud-vista"><div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(CFG.auditoria || 'M ONE Assurance')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>Firma de documento</b></span></div></div><div class="aud-app aud-in pa-cuerpo">${avisoNube}${c}</div></div></main></div>`; };
     let info;
     try {
       if (!NUBE) { const doc = FIRMA_DEMO(); info = { estado: 'pendiente', empresa: 'Empresa de Ejemplo, S. A.', documento: doc, doc_hash: await sha(doc), vence: new Date(Date.now() + 15 * 864e5).toISOString() }; }
