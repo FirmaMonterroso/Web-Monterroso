@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Página no encontrada · Firma de Auditoría Monterroso</title>
+<link rel="icon" href="/marca/icono-32.png" sizes="32x32">
+<script>
+(function () {
+  var d = document.documentElement, t = null, l = null;
+  try { t = localStorage.getItem('fm-tema'); l = localStorage.getItem('fm-idioma'); } catch (e) {}
+  d.setAttribute('data-tema', t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'));
+  d.setAttribute('data-idioma', l === 'en' ? 'en' : (navigator.language || '').slice(0, 2) === 'en' && !l ? 'en' : 'es');
+})();
+</script>
+<link rel="stylesheet" href="/p/base.css">
+<style>
+.aviso-404 { position: relative; min-height: 100vh; overflow: hidden; display: grid; align-content: center; padding: var(--e-16) 0; }
+.aviso-404 .circulo { width: min(60vw, 640px); aspect-ratio: 1; right: -16vw; bottom: -34vw; background: var(--circulo); }
+.aviso-404 .aro { width: min(60vw, 640px); aspect-ratio: 1; right: -17.5vw; bottom: -35.5vw; border: 2px solid var(--laton); opacity: .5; }
+.aviso-404 .boton.secundario { background: var(--fondo); }
+.aviso-404 .envoltura { position: relative; z-index: 1; display: grid; gap: var(--e-6); justify-items: start; max-width: 860px; margin: 0; }
+.aviso-404 .logo img { height: 52px; }
+.aviso-404 .acciones { display: flex; flex-wrap: wrap; gap: var(--e-3); margin-top: var(--e-2); }
+</style>
+</head>
+<body>
+<main class="aviso-404">
+  <div class="aro" aria-hidden="true"></div><div class="circulo" aria-hidden="true"></div>
+  <div class="envoltura">
+    <a class="logo" href="/"><img src="/marca/logo.webp" width="640" height="254" alt="Firma de Auditoría Monterroso, Auditores &amp; Consultores"></a>
+    <span class="ceja" id="ceja">Página no encontrada</span>
+    <h1 class="titulo" id="titulo">Esta página <b>no existe.</b></h1>
+    <p class="entrada" id="texto">Puede que el enlace esté mal escrito. Regrese al inicio o escríbanos.</p>
+    <div class="acciones">
+      <a class="boton" id="wa" href="https://wa.me/50242204487" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+      <a class="boton secundario" id="inicio" href="/">Ir al inicio</a>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var en = document.documentElement.getAttribute('data-idioma') === 'en';
+  var prop = /^\/p\/[^/]+/.test(location.pathname);
+  var cod = prop ? location.pathname.split('/')[2] : '';
+  var T = prop ? (en ? {
+    ceja: 'Proposal', titulo: 'This proposal is <b>no longer available.</b>',
+    texto: 'The firm deactivated it or replaced it with a new one. Message us and we will send you the current one.',
+    wa: 'Ask for the current proposal', inicio: 'Go to the website',
+    msj: 'Hello, the proposal ' + cod + ' is no longer available. Could you send me the current one?'
+  } : {
+    ceja: 'Propuesta', titulo: 'Esta propuesta <b>ya no está disponible.</b>',
+    texto: 'La firma la desactivó o la cambió por una nueva. Escríbanos y le mandamos la vigente.',
+    wa: 'Pedir la propuesta vigente', inicio: 'Ir a la página de la firma',
+    msj: 'Buenas, la propuesta ' + cod + ' ya no está disponible. ¿Me pueden mandar la vigente?'
+  }) : (en ? {
+    ceja: 'Page not found', titulo: 'This page <b>does not exist.</b>',
+    texto: 'The link may be mistyped. Go back to the home page or message us.',
+    wa: 'Message on WhatsApp', inicio: 'Go to the home page', msj: ''
+  } : null);
+  if (prop) document.title = (en ? 'Proposal not available' : 'Propuesta no disponible') + ' · Firma de Auditoría Monterroso';
+  if (en) document.documentElement.lang = 'en';
+  if (!T) return;
+  document.getElementById('ceja').textContent = T.ceja;
+  document.getElementById('titulo').innerHTML = T.titulo;
+  document.getElementById('texto').textContent = T.texto;
+  var wa = document.getElementById('wa');
+  wa.textContent = T.wa;
+  if (T.msj) wa.href = 'https://wa.me/50242204487?text=' + encodeURIComponent(T.msj);
+  document.getElementById('inicio').textContent = T.inicio;
+})();
+</script>
+</body>
+</html>
