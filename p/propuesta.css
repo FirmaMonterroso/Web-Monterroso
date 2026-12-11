@@ -73,3 +73,27 @@ body { background: var(--fondo); }
   .gigante b { color: #7a2e3b !important; }
   .aparece { opacity: 1 !important; transform: none !important; }
 }
+.planes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--e-5) var(--e-3); align-items: stretch; padding-top: var(--e-3); }
+.plan { position: relative; display: flex; flex-direction: column; gap: var(--e-3); border: 1.5px solid var(--linea); border-radius: 16px; padding: var(--e-5); background: #fff; cursor: pointer; transition: border-color .16s var(--ease-out), box-shadow .16s var(--ease-out), transform .12s var(--ease-out); }
+.plan.rec { border-color: #b08d57; }
+.plan.si { border-color: #7a2e3b; box-shadow: 0 0 0 3px #f6eced; }
+.plan input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.plan:has(input:focus-visible) { outline: 3px solid #7a2e3b; outline-offset: 3px; }
+.plan:has(input:disabled) { cursor: default; }
+.plan:has(input:disabled):not(.si) .plan-elegir { display: none; }
+.plan:active:not(:has(input:disabled)) { transform: scale(.97); }
+.plan-rec { position: absolute; top: -12px; left: var(--e-5); font-size: var(--t-xs); font-weight: 600; color: #fff; background: #8c6c3c; border-radius: 999px; padding: 2px var(--e-3); line-height: 20px; }
+.plan-nom { font-size: var(--t-m); color: #1c1416; }
+.plan-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--e-2); }
+.plan-precio .mon { font-size: var(--t-l, 1.5rem); font-weight: 600; color: #7a2e3b; }
+.plan-precio small, .plan-iva { color: #5f5456; font-size: var(--t-xs); }
+.plan .filas { margin-top: var(--e-1); font-size: var(--t-s); }
+.plan .filas li { font-weight: 400; }
+.plan-elegir { margin-top: auto; display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; border: 1.5px solid #7a2e3b; color: #7a2e3b; font-weight: 600; font-size: var(--t-s); transition: background-color .16s var(--ease-out), color .16s var(--ease-out); }
+.plan.si .plan-elegir { background: #7a2e3b; color: #fff; }
+.plan-aviso { margin-top: var(--e-3); color: #7a2e3b; font-weight: 500; min-height: 1.4em; }
+.plan-aviso:empty { margin-top: 0; min-height: 0; }
+.boton[aria-disabled="true"] { opacity: .75; }
+@media (hover: hover) and (pointer: fine) { .plan:not(:has(input:disabled)):hover { border-color: #7a2e3b; } }
+@media (prefers-reduced-motion: reduce) { .plan, .plan-elegir { transition: border-color .16s var(--ease-out), background-color .16s var(--ease-out), color .16s var(--ease-out); } .plan:active { transform: none; } }
+@media print { .plan-elegir, .plan-aviso { display: none; } .plan { break-inside: avoid; } }

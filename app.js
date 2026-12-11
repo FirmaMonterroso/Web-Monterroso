@@ -51,7 +51,7 @@
     'k-k': 'Who will serve you', 'k-p': 'Public Accountant and Auditor, in charge of every engagement. Tap the card to see both sides and save the contact to your phone.', 'k-hint': 'Tap to flip', 'k-d1': 'Licensed Public Accountant and Auditor', 'k-d2': 'In charge of every engagement, start to finish', 'k-d3': 'In Retalhuleu and online for all of Guatemala', 'k-b1': 'Save contact', 'k-b2': 'Share',
     'a-k': 'Book a meeting', 'a-h': 'Book an hour with the CPA', 'a-p': 'One hour, at the office or by video call. Choose the day and we confirm on WhatsApp.', 'a-1': 'Choose the day and time', 'a-2': 'Leave your details and the topic', 'a-3': 'We confirm the meeting', 'a-dia': 'Day', 'a-hora': 'Time', 'a-e-hora': 'Choose a time.', 'a-nom': 'Name', 'a-tel': 'Phone', 'a-tema': 'What would you like to talk about?', 'a-b': 'Request the meeting on WhatsApp', 'a-ok-h': 'Your meeting is ready to send', 'a-ok-p': 'We opened WhatsApp with your meeting already written. Just send it and we will confirm.',
     'k2-h': 'Let\'s talk about your next audit', 'k2-p': 'Tell us about your situation and we will reply with a clear proposal. No commitment.', 'k2-esc': 'Also here', 'k2-tel': 'Phone', 'sb1': 'Call', 'sb3': 'Email', 'sb4': 'Location',
-    'l-nom': 'Full name', 'l-emp': 'Company', 'l-nit': 'Tax ID (NIT, optional)', 'l-tel': 'Phone', 'l-cor': 'Email', 'l-msg': 'How can we help?', 'l-b': 'Send on WhatsApp', 'l-ok-h': 'Your message is ready', 'l-ok-p': 'We opened WhatsApp with your message already written. Just send it and we will reply.',
+    'l-nom': 'Full name', 'l-emp': 'Company', 'l-nit': 'Tax ID (NIT, optional)', 'l-tel': 'Phone', 'l-cor': 'Email', 'l-msg': 'How can we help?', 'l-b': 'Send to the firm', 'l-ok-h': 'We got your message', 'l-ok-p': 'It is already with the firm. We will reply by phone, WhatsApp or email during office hours.', 'l-env': 'Sending…', 'l-err': 'It could not be sent. Check your connection and try again, or write to us on WhatsApp.', 'l-mucho': 'You have sent several messages in a short time. Write to us on WhatsApp and we will reply right away.', 'l-wa': 'Write on WhatsApp',
     'e-nombre': 'Please enter your name.', 'e-tel': 'Please check the phone number.', 'e-nit': 'Please check the Tax ID.', 'e-correo': 'Please enter a valid email.',
     'portal': 'Client portal', 'wa-txt': 'Let\'s talk', 'cerrar': 'Close', 'tb-prox': 'Next deadline',
     'rl0': 'Start', 'rl1': 'Audits', 'rl2': 'Consulting', 'rl3': 'Tax defense', 'rl4': 'Accounting', 'rl5': 'Filings',
@@ -500,10 +500,16 @@
     var texto = (en ? 'Hello, I am ' : 'Buenas, soy ') + nombre + (empresa ? ' (' + empresa + ')' : '') + '.' + (mensaje ? ' ' + mensaje : '') + (nit ? ' · NIT ' + nit : '') + (correo ? ' · ' + correo : '') + (tel ? ' · ' + tel : '');
     var datos = { p_nombre: nombre, p_empresa: empresa, p_telefono: tel, p_correo: correo, p_tema: necSel, p_mensaje: mensaje, p_idioma: lang() };
     if (nit) datos.p_nit = nit;
-    nube('web_mandar_mensaje', datos, true);
-    form.hidden = true;
-    var ok = $('form-success'); ok.classList.add('show'); ok.focus();
-    abrirWA(wa(null, texto), ok);
+    var bt = $('lf-enviar'), msg = $('form-msg'), wl = $('form-wa'), bl = g('[data-t="l-b"]', bt), txtB = bl.textContent;
+    if (bt.disabled) return;
+    bt.disabled = true; bl.textContent = lang() === 'en' ? EN['l-env'] : 'Enviando…'; msg.classList.remove('show');
+    nube('web_mandar_mensaje', datos, true).then(function (r) {
+      bt.disabled = false; bl.textContent = txtB;
+      if (r && r.ok) { form.hidden = true; var ok = $('form-success'); ok.classList.add('show'); ok.focus(); return; }
+      var en2 = lang() === 'en', e = g('[data-t="l-err"]', msg);
+      e.textContent = r && r.motivo === 'muchas' ? (en2 ? EN['l-mucho'] : 'Ya nos mandó varios mensajes seguidos. Escríbanos por WhatsApp y le respondemos de una vez.') : (en2 ? EN['l-err'] : 'No se pudo enviar. Revise su internet e intente otra vez, o escríbanos por WhatsApp.');
+      wl.href = wa(null, texto); msg.classList.add('show');
+    });
   });
 
   var cita = { dia: null, hora: null };

@@ -50,6 +50,10 @@
       aceptar: 'Aceptar por WhatsApp', pdf: 'Guardar PDF', preguntar: 'Hacer una pregunta',
       vencida: 'Esta propuesta venció el {f}. Escríbanos y le mandamos una actualizada.',
       msjAceptar: 'Buenas, acepto la propuesta {c} ({t}) de la Firma Monterroso.',
+      msjAceptarPlan: 'Buenas, acepto la propuesta {c} ({t}) de la Firma Monterroso, con el plan {p}.',
+      planes: 'Elija su plan', recomendado: 'Recomendado', alMes: 'al mes', masIva: 'más IVA', conIva: 'con IVA', ivaIncl: 'IVA incluido', exentoC: 'exento de IVA',
+      elegir: 'Elegir este plan', elegido: 'Plan elegido', aceptarPlan: 'Aceptar el plan {p}', antesElija: 'Elija un plan para aceptar',
+      faltaPlan: 'Elija uno de los planes y después toque «Aceptar».', yaEligio: 'Usted aceptó el plan {p}.',
       msjPregunta: 'Buenas, tengo una pregunta sobre la propuesta {c} ({t}).',
       pedir: 'Pedir una actualizada', msjPedir: 'Buenas, la propuesta {c} ya venció. ¿Me pueden mandar una actualizada?',
       tema: 'Cambiar entre claro y oscuro',
@@ -70,6 +74,10 @@
       aceptar: 'Accept on WhatsApp', pdf: 'Save PDF', preguntar: 'Ask a question',
       vencida: 'This proposal expired on {f}. Message us and we will send you an updated one.',
       msjAceptar: 'Hello, I accept proposal {c} ({t}) from the Monterroso Firm.',
+      msjAceptarPlan: 'Hello, I accept proposal {c} ({t}) from the Monterroso Firm, with the {p} plan.',
+      planes: 'Choose your plan', recomendado: 'Recommended', alMes: 'per month', masIva: 'plus VAT', conIva: 'with VAT', ivaIncl: 'VAT included', exentoC: 'VAT exempt',
+      elegir: 'Choose this plan', elegido: 'Chosen plan', aceptarPlan: 'Accept the {p} plan', antesElija: 'Choose a plan to accept',
+      faltaPlan: 'Choose one of the plans, then tap «Accept».', yaEligio: 'You accepted the {p} plan.',
       msjPregunta: 'Hello, I have a question about proposal {c} ({t}).',
       pedir: 'Ask for an updated one', msjPedir: 'Hello, proposal {c} has expired. Could you send me an updated one?',
       tema: 'Switch between light and dark',
@@ -198,6 +206,37 @@
     if (hay) s.appendChild(pago);
   }
 
+  var planes = arr(P.planes).filter(function (x) { return x && x.nombre; }).slice(0, 3);
+  var elegido = null, avisoPlan = null, cajasPlan = [];
+  if (planes.length >= 2) {
+    var sp = seccion(T.planes);
+    var ivaP = H.iva === 'incluido' || H.iva === 'exento' ? H.iva : 'mas';
+    var grupo = el('div', 'planes'); grupo.setAttribute('role', 'radiogroup'); grupo.setAttribute('aria-label', T.planes);
+    var previo = P.plan ? String(P.plan).trim().toLowerCase() : '';
+    planes.forEach(function (pl, i) {
+      var lab = el('label', 'plan' + (pl.recomendado ? ' rec' : ''));
+      var inp = el('input'); inp.type = 'radio'; inp.name = 'plan'; inp.value = pl.nombre;
+      if (vencida || P.aceptada) inp.disabled = true;
+      if (previo && previo === String(pl.nombre).trim().toLowerCase()) { inp.checked = true; elegido = pl.nombre; }
+      lab.appendChild(inp);
+      if (pl.recomendado) lab.appendChild(el('span', 'plan-rec', T.recomendado));
+      lab.appendChild(el('b', 'plan-nom', pl.nombre));
+      var cu = r2(pl.cuota);
+      var pr = el('div', 'plan-precio'); pr.appendChild(el('span', 'mon', Q(cu))); pr.appendChild(el('small', null, T.alMes)); lab.appendChild(pr);
+      lab.appendChild(el('small', 'plan-iva', ivaP === 'mas' ? T.masIva + ' · ' + Q(r2(cu * 1.12)) + ' ' + T.conIva : ivaP === 'incluido' ? T.ivaIncl : T.exentoC));
+      var inc = arr(pl.incluye);
+      if (inc.length) lab.appendChild(lista(inc));
+      var el2 = el('span', 'plan-elegir'); el2.setAttribute('aria-hidden', 'true'); lab.appendChild(el2);
+      inp.addEventListener('change', function () { if (inp.checked) { elegido = pl.nombre; ponerPlan(); } });
+      cajasPlan.push({ lab: lab, inp: inp, el2: el2 });
+      grupo.appendChild(lab);
+    });
+    sp.appendChild(grupo);
+    avisoPlan = el('p', 'plan-aviso'); avisoPlan.setAttribute('role', 'status'); sp.appendChild(avisoPlan);
+    if (P.aceptada && elegido) avisoPlan.textContent = poner(T.yaEligio, { p: elegido });
+    if (H.forma_pago) { var pg = el('div', 'pago'); var bx = el('div'); bx.appendChild(el('small', null, T.formaPago)); bx.appendChild(el('b', null, H.forma_pago)); pg.appendChild(bx); sp.appendChild(pg); }
+  }
+
   if (arr(P.notas).length) {
     var ul = el('ul', 'notas');
     arr(P.notas).forEach(function (n) { ul.appendChild(el('li', null, n)); });
@@ -212,6 +251,15 @@
   fw.appendChild(nm); fw.appendChild(se); sf.appendChild(fw);
 
   var datos = { c: P.codigo || '', t: titulo };
+  var botonesAceptar = [];
+  var ponerPlan = function () {
+    cajasPlan.forEach(function (k) { k.el2.textContent = k.inp.checked ? T.elegido : T.elegir; k.lab.classList.toggle('si', k.inp.checked); });
+    botonesAceptar.forEach(function (a) {
+      if (elegido) { a.textContent = poner(T.aceptarPlan, { p: elegido }); a.href = enlaceWa(poner(T.msjAceptarPlan, { c: datos.c, t: datos.t, p: elegido })); a.removeAttribute('aria-disabled'); }
+      else { a.textContent = T.antesElija; a.href = '#'; a.setAttribute('aria-disabled', 'true'); }
+    });
+    if (avisoPlan && elegido && !P.aceptada) avisoPlan.textContent = '';
+  };
   var acciones = [$('acciones'), $('barra-movil')];
   acciones.forEach(function (box, idx) {
     if (!box) return;
@@ -220,12 +268,20 @@
     if (vencida) { a1.textContent = T.pedir; a1.href = enlaceWa(poner(T.msjPedir, datos)); }
     else {
       a1.textContent = T.aceptar; a1.href = enlaceWa(poner(T.msjAceptar, datos));
-      if (enNube) a1.addEventListener('click', function () { rpc('web_propuesta_aceptar', { p_codigo: P.codigo }, true).catch(function () {}); });
+      if (cajasPlan.length) {
+        botonesAceptar.push(a1);
+        a1.addEventListener('click', function (ev) {
+          if (!elegido) { ev.preventDefault(); avisoPlan.textContent = T.faltaPlan; var g = avisoPlan.parentNode; g.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); var f = cajasPlan[0].inp; setTimeout(function () { f.focus({ preventScroll: true }); }, 350); return; }
+          if (enNube) rpc('web_propuesta_aceptar', { p_codigo: P.codigo, p_plan: elegido }, true).then(function (r) { if (!r) return rpc('web_propuesta_aceptar', { p_codigo: P.codigo }, true); }).catch(function () {});
+        });
+      } else if (enNube) a1.addEventListener('click', function () { rpc('web_propuesta_aceptar', { p_codigo: P.codigo }, true).catch(function () {}); });
     }
     box.appendChild(a1);
     if (idx === 0 && !vencida) { var a2 = el('a', 'boton secundario', T.preguntar); a2.target = '_blank'; a2.rel = 'noopener'; a2.href = enlaceWa(poner(T.msjPregunta, datos)); box.appendChild(a2); }
     var b = el('button', 'boton secundario', T.pdf); b.type = 'button'; b.addEventListener('click', function () { window.print(); }); box.appendChild(b);
   });
+
+  if (cajasPlan.length) ponerPlan();
 
   var bt = document.querySelector('[data-accion="tema"]');
   if (bt) {

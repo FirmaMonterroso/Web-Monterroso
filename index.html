@@ -545,13 +545,13 @@
                 <div class="field"><label for="lf-correo" data-t="l-cor">Correo</label><input id="lf-correo" name="correo" type="email" autocomplete="email"><span class="field-error" data-t="e-correo">Escriba un correo válido.</span></div>
               </div>
               <div class="field"><label for="lf-mensaje" data-t="l-msg">¿En qué podemos ayudar?</label><textarea id="lf-mensaje" name="mensaje"></textarea></div>
-              <button class="btn" type="submit"><span class="wa-ic" aria-hidden="true"></span><span data-t="l-b">Enviar por WhatsApp</span></button>
-              <p class="form-msg" id="form-msg" role="alert"></p>
+              <button class="btn" type="submit" id="lf-enviar"><span data-t="l-b">Enviar a la firma</span></button>
+              <p class="form-msg" id="form-msg" role="alert"><span data-t="l-err">No se pudo enviar. Revise su internet e intente otra vez, o escríbanos por WhatsApp.</span> <a class="btn small ghost" id="form-wa" target="_blank" rel="noopener" href="#"><span class="wa-ic" aria-hidden="true"></span><span data-t="l-wa">Escribir por WhatsApp</span></a></p>
             </form>
             <div class="form-success" id="form-success" role="status" tabindex="-1">
               <div class="check-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
-              <h3 data-t="l-ok-h">Su mensaje está listo</h3>
-              <p data-t="l-ok-p">Le abrimos WhatsApp con su mensaje ya escrito. Solo envíelo y le respondemos.</p>
+              <h3 data-t="l-ok-h">Recibimos su mensaje</h3>
+              <p data-t="l-ok-p">Ya está con la firma. Le respondemos por teléfono, WhatsApp o correo en horario de oficina.</p>
             </div>
           </div>
         </div>
