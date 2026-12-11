@@ -539,9 +539,25 @@
     var k = claveDia(dia);
     return HORAS_BASE.map(function (h) { return { txt: h, ocupada: !!(ocupadas && ocupadas[k + ' ' + h]) }; });
   }
+  var diaIn = $('cita-dia');
+  if (diaIn && W.PortalFecha) {
+    diaIn._ok = function (f) { return proximosDias().some(function (d) { return claveDia(d) === f; }); };
+    diaIn._noVale = function (f) { return lang() === 'en' ? 'There are no meetings on ' + PortalFecha.largoD(f) + '. Please choose another day.' : 'El ' + PortalFecha.largoD(f) + ' no hay citas: escoja otro día.'; };
+    PortalFecha.mejorar(diaIn);
+    diaIn.addEventListener('change', function () { if (!diaIn.value || diaIn.value === cita.dia) return; cita.dia = diaIn.value; cita.hora = null; pintarHoras(); });
+  }
   function pintarDias() {
+    var dias = proximosDias(), en = lang() === 'en';
+    if (diaIn && W.PortalFecha) {
+      var d0 = claveDia(dias[0]), d1 = claveDia(dias[dias.length - 1]);
+      diaIn.min = d0; diaIn.max = d1;
+      if (!cita.dia || cita.dia < d0 || cita.dia > d1) cita.dia = d0, cita.hora = null;
+      diaIn.value = cita.dia; PortalFecha.repintar(diaIn);
+      var ay = $('cita-dia-ayuda'); if (ay) ay.textContent = en ? 'Monday to Friday, through ' + PortalFecha.largoD(d1) + '.' : 'De lunes a viernes, hasta el ' + PortalFecha.largoD(d1) + '.';
+      pintarHoras(); return;
+    }
     var box = $('cita-dias'); if (!box) return;
-    var dias = proximosDias(), t = TX[lang()];
+    var t = TX[lang()];
     box.innerHTML = dias.map(function (d) {
       var k = claveDia(d);
       return '<button type="button" data-dia="' + k + '" aria-pressed="' + (cita.dia === k ? 'true' : 'false') + '" aria-label="' + esc(t.dias[d.getDay()] + ' ' + d.getDate() + ' ' + t.meses[d.getMonth()]) + '"><small>' + t.dias[d.getDay()] + '</small><b>' + d.getDate() + '</b><small>' + t.meses[d.getMonth()].slice(0, 3) + '</small></button>';
@@ -556,7 +572,7 @@
     var t = TX[lang()];
     box.innerHTML = hs.map(function (h) { return '<button type="button" data-hora="' + h.txt + '" aria-pressed="' + (cita.hora === h.txt ? 'true' : 'false') + '"' + (h.ocupada ? ' disabled title="' + esc(t.ocupada) + '" aria-label="' + h.txt + ', ' + esc(t.ocupada) + '"' : '') + '>' + h.txt + '</button>'; }).join('');
   }
-  $('cita-dias').addEventListener('click', function (e) {
+  if ($('cita-dias')) $('cita-dias').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     cita.dia = b.getAttribute('data-dia'); cita.hora = null;
     gg('button', this).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });

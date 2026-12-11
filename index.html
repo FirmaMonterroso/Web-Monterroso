@@ -28,7 +28,7 @@
   try { if (!sessionStorage.getItem('fm-carga') && !q.has('sincarga')) d.classList.add('cargando'); } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="/estilos.css">
+<link rel="stylesheet" href="/estilos.css"><link rel="stylesheet" href="/portal/fecha.css?v=f5">
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 <script type="application/ld+json">
 {
@@ -510,10 +510,10 @@
               <li><span class="num-c">3</span><b data-t="a-3">Le confirmamos la cita</b></li>
             </ol>
             <form class="lead" id="cita-form" novalidate>
-              <fieldset class="field">
-                <legend data-t="a-dia">Día</legend>
-                <div class="dias" id="cita-dias"></div>
-              </fieldset>
+              <div class="field cita-dia-campo">
+                <label><span data-t="a-dia">Día</span><input type="date" id="cita-dia" data-fecha data-fecha-clase="pfe-web" required></label>
+                <small class="cita-dia-ayuda" id="cita-dia-ayuda"></small>
+              </div>
               <fieldset class="field" id="cita-hora-campo">
                 <legend data-t="a-hora">Hora</legend>
                 <div class="horas" id="cita-horas"></div>
@@ -545,7 +545,7 @@
                 <div class="field"><label for="lf-correo" data-t="l-cor">Correo</label><input id="lf-correo" name="correo" type="email" autocomplete="email"><span class="field-error" data-t="e-correo">Escriba un correo válido.</span></div>
               </div>
               <div class="field"><label for="lf-mensaje" data-t="l-msg">¿En qué podemos ayudar?</label><textarea id="lf-mensaje" name="mensaje"></textarea></div>
-              <button class="btn" type="submit" id="lf-enviar"><span data-t="l-b">Enviar a la firma</span></button>
+              <button class="btn" type="submit" id="lf-enviar"><svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg><span data-t="l-b">Enviar a la firma</span></button>
               <p class="form-msg" id="form-msg" role="alert"><span data-t="l-err">No se pudo enviar. Revise su internet e intente otra vez, o escríbanos por WhatsApp.</span> <a class="btn small ghost" id="form-wa" target="_blank" rel="noopener" href="#"><span class="wa-ic" aria-hidden="true"></span><span data-t="l-wa">Escribir por WhatsApp</span></a></p>
             </form>
             <div class="form-success" id="form-success" role="status" tabindex="-1">
@@ -611,6 +611,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" integrity="sha384-HOvlOYPIs/zjoIkWUGXkVmXsjr8GuZLV+Q+rcPwmJOVZVpvTSXQChiN4t9Euv9Vc" crossorigin="anonymous"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" integrity="sha384-P8VzCVnT9NBUkMrpcIZrJbA7EBjJvh/fJS6PmP+4nLIM284DtsImIv8D0fFjIkeh" crossorigin="anonymous"></script>
 <script defer src="/sitio.js"></script>
+<script defer src="/portal/fecha.js?v=f5"></script>
 <script defer src="/app.js"></script>
 <script type="module" src="/globo.js"></script>
 </body>

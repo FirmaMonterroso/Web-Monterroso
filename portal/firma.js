@@ -168,7 +168,7 @@
     if (F.falta.cit) return cab + falta('Las citas desde el portal se están terminando de conectar. Mientras tanto, pídala por Mensajes o por WhatsApp.');
     const V = citasVivas(), P = F.citas.filter(c => !V.includes(c)).slice(-5).reverse(), dias = proximosDias(), lleno = V.length >= 3;
     const pedir = lleno ? '<p class="m-texto-suave">Ya tiene tres citas por venir. Cancele una si necesita otra fecha.</p>' : `<form class="pa-form pf-pedir" data-pf-pedir novalidate>
-      <div class="pf-paso"><span class="pf-paso-n">1</span><b>Día</b></div><div class="pf-dias" role="group" aria-label="Días con horas">${dias.map(f => { const d = dd(f); return `<button type="button" class="pf-d" data-pf-cdia="${f}" aria-pressed="${F.cita.dia === f}" title="${esc(may(fLarga(f)))}"><small>${D3[d.getDay()]}</small><b>${d.getDate()}</b><small>${MESES[d.getMonth()].slice(0, 3)}</small></button>`; }).join('')}</div>
+      <div class="pf-paso"><span class="pf-paso-n">1</span><b>Día</b></div><div class="pf-cdia"><label class="m-campo pa-campo"><span class="sr-only">Día de la cita</span><input type="date" data-fecha id="pfCitaDia" min="${dias[0]}" max="${dias[dias.length - 1]}" value="${esc(F.cita.dia)}" placeholder="Escoja el día" required></label><small class="m-texto-suave">De lunes a viernes, sin feriados, hasta el ${esc(fLarga(dias[dias.length - 1]))}.</small></div>
       <div class="pf-paso"><span class="pf-paso-n">2</span><b>Hora</b><small class="m-texto-suave">Hora de Guatemala</small></div><div data-pf-horas>${horasHtml()}</div>
       <div class="pf-paso"><span class="pf-paso-n">3</span><b>De qué quiere hablar</b><small class="m-texto-suave">Opcional</small></div><label class="m-campo pa-campo"><span class="sr-only">Tema de la cita</span><textarea class="m-entrada" name="tema" maxlength="1000" rows="3" placeholder="Por ejemplo: revisar el cierre del año"></textarea></label>
       <p class="erp-error pa-error" data-error role="alert" hidden></p>
@@ -213,7 +213,7 @@
   async function pedirCita(fm) {
     const er = fm.querySelector('[data-error]'), b = fm.querySelector('[type=submit]'), mal = t => { er.textContent = t; er.hidden = false; };
     er.hidden = true;
-    if (!F.cita.dia) return mal('Escoja el día.');
+    if (!F.cita.dia) { const t = fm.querySelector('.pfe-t'); if (t) t.focus({ preventScroll: true }); return mal('Escoja el día.'); }
     if (!F.cita.hora) return mal('Escoja la hora.');
     const inicio = F.cita.dia + 'T' + F.cita.hora + ':00-06:00', tema = C.limpio(fm.tema.value).slice(0, 1000);
     b.disabled = true;
@@ -288,6 +288,13 @@
     const fp = raiz.querySelector('[data-pf-pedir]');
     if (fp) {
       leerOcup();
+      const di = fp.querySelector('#pfCitaDia');
+      if (di && window.PortalFecha) {
+        di._ok = f => proximosDias().includes(f);
+        di._noVale = f => `El ${fLarga(f)} no hay citas: escoja otro día.`;
+        PortalFecha.mejorar(di);
+        di.addEventListener('change', () => { if (di.value === F.cita.dia) return; F.cita.dia = di.value; F.cita.hora = ''; fp.querySelector('[data-pf-horas]').innerHTML = horasHtml(); fp.querySelector('[data-error]').hidden = true; leerOcup(); });
+      }
       fp.addEventListener('click', e => {
         const d = e.target.closest('[data-pf-cdia]'), h = e.target.closest('[data-pf-hora]');
         if (d) { F.cita.dia = d.dataset.pfCdia; F.cita.hora = ''; fp.querySelectorAll('[data-pf-cdia]').forEach(x => x.setAttribute('aria-pressed', String(x === d))); fp.querySelector('[data-pf-horas]').innerHTML = horasHtml(); fp.querySelector('[data-error]').hidden = true; leerOcup(); }
