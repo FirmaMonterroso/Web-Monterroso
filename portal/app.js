@@ -51,7 +51,9 @@
     salir: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
     documentos: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
     ojo: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
-    bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
+    bajar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    pagos: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>'
   };
   const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
@@ -153,14 +155,14 @@
     (r.empresas || []).forEach(e => {
       const s = e.sistema || 'assurance'; if (s !== 'assurance' && s !== 'firma') return;
       const docs = e.rol !== 'area', y = M.get(e.empresa_id);
-      if (!y) M.set(e.empresa_id, Object.assign({}, e, { aud: s === 'assurance', docs }));
-      else if (s === 'assurance' && !y.aud) M.set(e.empresa_id, Object.assign({}, e, { aud: true, docs: y.docs || docs }));
-      else y.docs = y.docs || docs;
+      if (!y) M.set(e.empresa_id, Object.assign({}, e, { aud: s === 'assurance', docs, firma: s === 'firma' && docs }));
+      else if (s === 'assurance' && !y.aud) M.set(e.empresa_id, Object.assign({}, e, { aud: true, docs: y.docs || docs, firma: y.firma }));
+      else { y.docs = y.docs || docs; if (s === 'firma' && docs) y.firma = true; }
     });
     return Object.assign({}, r, { empresas: [...M.values()] });
   };
   const D = {
-    sb: null, demo: !NUBE, uid: '',
+    sb: null, demo: !NUBE, uid: '', temp: !NUBE && /[?&]temporal\b/.test(location.search),
     async iniciar() {
       if (D.demo) return;
       if (!(window.supabase && window.supabase.createClient)) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = SB_JS; s.integrity = SB_SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo abrir la conexión con la nube. Revise su internet.')); document.head.appendChild(s); });
@@ -168,6 +170,7 @@
       D.sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(hojaClaveNueva, 50); });
       const { data } = await D.sb.auth.getSession();
       D.uid = data && data.session ? data.session.user.id : '';
+      D.temp = !!(data && data.session && (data.session.user.user_metadata || {}).clave_temporal);
     },
     async rpc(fn, args) { const { data, error } = await D.sb.rpc(fn, args); if (error) throw traducir(error); return data; },
     async hola() {
@@ -175,7 +178,7 @@
       if (!D.uid) return null;
       return D.rpc('comun_hola', {}).then(portalesDe);
     },
-    async entrar(correo, clave) { const r = await D.sb.auth.signInWithPassword({ email: limpio(correo).toLowerCase(), password: clave }); if (r.error) throw traducir(r.error); D.uid = r.data.user.id; return D.hola(); },
+    async entrar(correo, clave) { const r = await D.sb.auth.signInWithPassword({ email: limpio(correo).toLowerCase(), password: clave }); if (r.error) throw traducir(r.error); D.uid = r.data.user.id; D.temp = !!((r.data.user.user_metadata || {}).clave_temporal); return D.hola(); },
     async aceptar(correo, codigo, clave, nombre) {
       const email = limpio(correo).toLowerCase();
       const confirmar = async () => { const c = await D.sb.rpc('comun_confirmar_codigo', { p_correo: email, p_codigo: codigo }); if (c.error || c.data !== true) throw new Error('Su acceso quedó creado, pero falta confirmarlo. Revise el código o avise a la firma.'); const z = await D.sb.auth.signInWithPassword({ email, password: clave }); if (z.error) throw traducir(z.error); return z; };
@@ -192,7 +195,7 @@
       const h = await D.rpc('comun_aceptar', { p_codigo: codigo, p_nombre: limpio(nombre) }); if (h && h.error) throw new Error(h.error); return portalesDe(h);
     },
     async olvide(correo) { const r = await D.sb.auth.resetPasswordForEmail(limpio(correo).toLowerCase(), { redirectTo: location.origin + location.pathname }); if (r.error) throw traducir(r.error); },
-    async claveNueva(clave) { const r = await D.sb.auth.updateUser({ password: clave }); if (r.error) throw traducir(r.error); },
+    async claveNueva(clave) { if (D.demo) { D.temp = false; return; } const r = await D.sb.auth.updateUser({ password: clave, data: { clave_temporal: false } }); if (r.error) throw traducir(r.error); D.temp = false; },
     async salir() { if (!D.demo) await D.sb.auth.signOut(); D.uid = ''; },
     async publicado(emp) {
       if (D.demo) { const a = demoAreaDe(emp); return demoDatos().pub.filter(p => p.empresa_id === demoReal(emp) && (!a || !p.area_id || p.area_id === a)); }
@@ -252,6 +255,8 @@
     const docs = S.emp.docs ? D.documentos(e).catch(er => { if (!sinTabla(er)) aviso(traducir(er).message, 'mal', 7000); return []; }) : [];
     const [pub, bz, rc, dc] = await Promise.all([aud ? D.publicado(e) : [], aud ? D.buzon(e) : [], aud ? D.recibos(e) : [], docs]);
     S.pub = pub.filter(veArea); S.buzon = bz; S.recibos = rc; S.docs = dc; S.cargado = Date.now();
+    if (verPagos()) await window.PortalPagos.cargar(e, forzar).catch(er => aviso(traducir(er).message, 'mal', 7000));
+    if (PF()) await window.PortalFirma.cargar(e, forzar).catch(er => aviso(traducir(er).message, 'mal', 7000));
   }
 
   const estadoEnvio = x => {
@@ -263,7 +268,9 @@
   };
   const ultimoDe = ref => misEnvios().find(x => x.ref === ref);
 
-  const TIT = { '#/': 'Inicio', '#/calendario': 'Calendario de visitas', '#/plan': 'Plan de acción', '#/envios': 'Mis envíos', '#/autoeval': 'Autoevaluación de control interno', '#/documentos': 'Documentos' };
+  const TIT = { '#/': 'Inicio', '#/calendario': 'Calendario de visitas', '#/plan': 'Plan de acción', '#/envios': 'Mis envíos', '#/autoeval': 'Autoevaluación de control interno', '#/documentos': 'Documentos', '#/pagos': 'Mi plan y pagos' };
+  const verPagos = () => !!(window.PortalPagos && S.emp && S.emp.rol === 'admin');
+  const PF = () => !!(window.PortalFirma && S.emp && S.emp.firma);
   const iniciales = t => String(t || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || 'M';
   const botonModo = () => `<button type="button" id="bTema" data-modo title="${modoActual() === 'oscuro' ? 'Cambia a modo claro' : 'Cambia a modo oscuro'}" aria-label="Cambiar entre claro y oscuro"><svg class="ico-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO.luna}</svg><svg class="ico-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO.sol}</svg></button>`;
   const mone = (sub, cls) => `<span class="erp-mone ${cls || 'erp-mone-menu'}" role="img" aria-label="M ONE ${esc(sub)}"><span class="m-logo" aria-hidden="true"></span><span class="erp-mone-t" aria-hidden="true"><b>ONE</b><small>${esc(sub)}</small></span></span>`;
@@ -272,11 +279,13 @@
   function marco(cuerpo, ruta) {
     const m = S.emp, otras = (S.yo && S.yo.empresas || []).length > 1;
     const aud = m.aud !== false;
-    const nav = [...(aud ? [['#/', 'inicio', 'Inicio'], ['#/calendario', 'calendario', 'Calendario'], ['#/plan', 'plan', 'Plan de acción'], ['#/envios', 'envios', 'Mis envíos']] : []), ...(m.docs ? [[aud ? '#/documentos' : '#/', 'documentos', 'Documentos']] : [])];
-    const tit = aud ? TIT[ruta] || 'Inicio' : 'Documentos';
+    const fir = PF() ? window.PortalFirma.nav() : [], docN = m.docs ? [['#/documentos', 'documentos', 'Documentos']] : [], pag = verPagos() ? [['#/pagos', 'pagos', 'Mi plan y pagos']] : [];
+    const grupos = aud ? [['Portal del cliente', [['#/', 'inicio', 'Inicio'], ['#/calendario', 'calendario', 'Calendario'], ['#/plan', 'plan', 'Plan de acción'], ['#/envios', 'envios', 'Mis envíos'], ...(fir.length ? [] : [...docN, ...pag])]], ...(fir.length ? [['Con la firma', [fir[0], ...docN, ...fir.slice(1), ...pag]]] : [])]
+      : [['Portal del cliente', fir.length ? [['#/', 'inicio', 'Inicio'], fir[0], ...docN, ...fir.slice(1), ...pag] : [...(m.docs ? [['#/', 'documentos', 'Documentos']] : []), ...pag]]];
+    const tit = (window.PortalFirma && window.PortalFirma.TIT[ruta]) || (ruta === '#/pagos' || ruta === '#/documentos' ? TIT[ruta] : aud || PF() ? TIT[ruta] || 'Inicio' : 'Documentos');
     return `<div class="erp-luces" aria-hidden="true"></div><div class="m-app" id="vApp" data-lateral="">
       <nav class="m-lateral" aria-label="Menú del portal" data-aud="" data-aud-mod="assurance">${mone(aud ? 'Assurance' : 'Firma')}
-        <div id="menu"><div class="m-grupo">Portal del cliente</div>${nav.map(([h, i, t]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span><svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')}</div>
+        <div id="menu">${grupos.map(([g, L]) => `<div class="m-grupo">${g}</div>` + L.map(([h, i, t, n]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span>${n ? `<span class="pf-nav-n" title="${n} sin leer">${n}</span>` : ''}<svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')).join('')}</div>
         <div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}><span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span><span class="m-txt"><b>${esc(m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
       </nav>
       <header class="erp-barra-mes" id="barraMes" data-enc="1" data-aud=""><button type="button" id="bmMenu" class="erp-bm-menu" data-menu aria-expanded="false" title="Abre el menú" aria-label="Abrir el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -308,7 +317,9 @@
       <section class="aud-card pa-tarjeta"><div class="aud-in-lcab"><h3>Lo que le pide la firma</h3><span class="m-texto-suave">${pl(pend.length, 'pendiente', 'pendientes')}</span></div>
         ${pend.length ? `<div class="aud-in-lista">${pend.map(x => `<a class="aud-in-fila pa-fila pa-fila-btn" href="${x.h}" title="Abre para responder"><span class="aud-in-n"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="aud-in-est pa-chips"><span class="aud-chip ${x.c[1]}">${x.c[0]}</span><span class="pa-flecha" aria-hidden="true">›</span></span></a>`).join('')}</div>` : '<p class="m-texto-suave">No hay nada pendiente por ahora.</p>'}</section>
       ${tarjetaAE()}
+      ${PF() ? window.PortalFirma.tarjetas() : ''}
       ${tarjetaDocs()}
+      ${verPagos() ? window.PortalPagos.tarjeta() : ''}
       ${F.length ? `<section class="aud-card pa-tarjeta"><h3>Formularios</h3><p class="m-texto-suave">Para los arqueos y conteos que hace la empresa entre visitas. La firma los revisa en la siguiente visita.</p><div class="pa-btns">${F.map(p => `<a class="m-btn m-btn-secundario" href="#/${p.datos.tipo === 'arqueo' ? 'arqueo' : 'conteo'}" title="Abre el formulario de ${esc((p.datos.titulo || '').toLowerCase())}">${esc(p.datos.titulo || TIPO_TXT[p.datos.tipo])}</a>`).join('')}</div></section>` : ''}`;
   }
 
@@ -334,7 +345,8 @@
   const docVis = x => (!S.docC || x.carpeta === S.docC) && (!S.docQ || nrmD([x.titulo, x.nombre, x.carpeta, x.nota].join(' ')).includes(nrmD(S.docQ)));
   function filaDoc(x, lista) {
     const dias = Math.ceil((new Date(x.vence) - Date.now()) / 864e5), fl = t => fCorta(iso(new Date(t)));
-    return `<div class="aud-in-fila pa-fila pa-dcs" data-doc="${esc(x.id)}"${lista && !docVis(x) ? ' hidden' : ''}><span class="aud-in-n"><b>${esc(x.titulo)}</b><small>${esc(x.carpeta)} · ${esc(x.nombre)} · ${tamTxt(x.tamano)}</small><small>Publicado el ${esc(fl(x.publicado))} · lo puede ver hasta el ${esc(fl(x.vence))}</small>${x.nota ? `<small class="pa-dcs-nota">${nl(x.nota)}</small>` : ''}</span>
+    const ext = (String(x.nombre || '').split('.').pop() || '').toLowerCase(), tp = ext === 'pdf' ? 'pdf' : /^xlsx?$|^csv$/.test(ext) ? 'xls' : /^docx?$/.test(ext) ? 'doc' : /^(png|jpe?g|webp|heic)$/.test(ext) ? 'img' : /^(zip|rar)$/.test(ext) ? 'zip' : 'otro';
+    return `<div class="aud-in-fila pa-fila pa-dcs" data-doc="${esc(x.id)}"${lista && !docVis(x) ? ' hidden' : ''}><span class="pa-dcs-tipo" data-t="${tp}" aria-hidden="true">${tp === 'otro' ? 'DOC' : tp.toUpperCase()}</span><span class="aud-in-n"><b>${esc(x.titulo)}</b><small>${esc(x.carpeta)} · ${esc(x.nombre)} · ${tamTxt(x.tamano)}</small><small>Publicado el ${esc(fl(x.publicado))} · lo puede ver hasta el ${esc(fl(x.vence))}</small>${x.nota ? `<small class="pa-dcs-nota">${nl(x.nota)}</small>` : ''}</span>
       <span class="pa-chips pa-dcs-acc">${dias <= 7 ? `<span class="aud-chip medio" title="Se quita de aquí el ${esc(fl(x.vence))}; descárguelo si lo necesita">Vence pronto</span>` : ''}<button type="button" class="m-btn m-btn-secundario m-btn-sm pa-dcs-b" data-doc-ver="${esc(x.id)}" title="Abre ${esc(x.titulo)} en otra pestaña">${ico('ojo')}<span>Ver</span></button><button type="button" class="m-btn m-btn-sm m-btn-salida pa-dcs-b" data-doc-bajar="${esc(x.id)}" title="Guarda ${esc(x.nombre)} en este equipo">${ico('bajar')}<span>Descargar</span></button></span></div>`;
   }
   function vistaDocumentos() {
@@ -345,7 +357,8 @@
     const fil = hay.length > 1 ? `<div class="pa-btns pa-dcs-fil" role="group" aria-label="Carpetas">${[['', 'Todas', L.length], ...hay.map(c => [c, c, L.filter(x => x.carpeta === c).length])].map(([k, t, n]) => `<button type="button" class="pa-dcs-c" data-doc-c="${esc(k)}" aria-pressed="${S.docC === k}" title="${k ? 'Muestra solo ' + esc(t) : 'Muestra todos los documentos'}">${esc(t)} · ${n}</button>`).join('')}</div>` : '';
     const busca = L.length > 12 ? `<label class="m-campo pa-campo pa-dcs-q"><span class="sr-only">Buscar documentos</span><input class="m-entrada" type="search" id="docQ" placeholder="Buscar por título, carpeta o nota" value="${esc(S.docQ)}" autocomplete="off"></label>` : '';
     const n = L.filter(docVis).length;
-    return intro + `<section class="aud-card pa-tarjeta pa-dcs-lista">${fil}${busca}<div class="aud-in-lista" data-doc-lista>${L.map(x => filaDoc(x, true)).join('')}</div><p class="m-texto-suave" data-doc-nada${n ? ' hidden' : ''}>No hay documentos con ese filtro.</p></section>`;
+    const gr = [...new Set(L.map(x => x.carpeta))].sort((a, b) => (CARP_DOC.indexOf(a) + 1 || 99) - (CARP_DOC.indexOf(b) + 1 || 99));
+    return intro + `<section class="aud-card pa-tarjeta pa-dcs-lista">${fil}${busca}<div class="aud-in-lista" data-doc-lista>${gr.map(c => { const G = L.filter(x => x.carpeta === c); return `<div class="pa-dcs-g" data-doc-g${G.some(docVis) ? '' : ' hidden'}><h4 class="pa-dcs-gt">${ico('carpeta')}<span>${esc(c)}</span><small>· ${G.length}</small></h4>${G.map(x => filaDoc(x, true)).join('')}</div>`; }).join('')}</div><p class="m-texto-suave" data-doc-nada${n ? ' hidden' : ''}>No hay documentos con ese filtro.</p></section>`;
   }
   function tarjetaDocs() {
     if (!S.emp.docs || !S.docs.length) return '';
@@ -356,6 +369,7 @@
     let n = 0;
     document.querySelectorAll('[data-doc-lista] [data-doc]').forEach(f => { const x = S.docs.find(d => d.id === f.dataset.doc), v = !!x && docVis(x); f.hidden = !v; if (v) n++; });
     document.querySelectorAll('[data-doc-c]').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.docC === S.docC)));
+    document.querySelectorAll('[data-doc-g]').forEach(g => { g.hidden = !g.querySelector('[data-doc]:not([hidden])'); });
     const z = document.querySelector('[data-doc-nada]'); if (z) z.hidden = n > 0;
   }
   async function abrirDoc(b) {
@@ -595,7 +609,7 @@
   const campoClave = (nombre, etiqueta, auto, ayuda) => { const id = 'paClave' + (++paCampoN); return `<div class="m-campo pa-campo"><label for="${id}">${esc(etiqueta)}</label><div class="m-clave pa-clave"><input class="m-entrada" id="${id}" type="password" name="${nombre}" autocomplete="${auto}"${auto === 'new-password' ? ' minlength="8"' : ''} required><button type="button" data-ver-clave aria-label="Mostrar contraseña" aria-pressed="false" title="Muestra u oculta la contraseña">${PA_OJO}</button></div>${ayuda ? `<small>${esc(ayuda)}</small>` : ''}</div>`; };
   document.addEventListener('click', e => { const b = e.target.closest('[data-ver-clave]'); if (!b) return; const i = b.parentElement.querySelector('input'); const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? PA_OJO_NO : PA_OJO; b.setAttribute('aria-pressed', String(ver)); b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña'); i.focus(); const n = i.value.length; try { i.setSelectionRange(n, n); } catch { return; } });
   document.addEventListener('input', e => { const i = e.target; if (!i.closest || !i.matches('.pa-form [aria-invalid]')) return; i.removeAttribute('aria-invalid'); const er = i.closest('.pa-form').querySelector('.pa-error'); if (er) er.hidden = true; });
-  const PA_FALTA = { correo: 'Escriba su correo.', codigo: 'Escriba el código que le dio la firma.', nombre: 'Escriba su nombre.', clave: 'Escriba su contraseña.' };
+  const PA_FALTA = { correo: 'Escriba su correo.', codigo: 'Escriba el código que le dio la firma.', nombre: 'Escriba su nombre.', clave: 'Escriba su contraseña.', clave2: 'Escriba otra vez la contraseña.' };
   function revisarForm(fm) {
     const er = fm.querySelector('.pa-error'); fm.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
     for (const i of fm.querySelectorAll('input[required]')) {
@@ -614,8 +628,8 @@
       ${demo ? `<div class="pa-cinta pa-cinta-r"><b>Falta conectar la nube.</b><span>Mientras tanto puede ver una demostración con datos de ejemplo.</span></div>
         <div class="pa-btns"><button type="button" class="m-btn m-btn-primario pa-ancho-total" data-demo title="Abre el portal con datos de ejemplo; nada sale de este equipo">Ver la demostración</button></div>`
       : `<form class="pa-form" data-entrar novalidate><div class="m-campo pa-campo"><label for="paCorreo">Correo</label><input class="m-entrada" id="paCorreo" type="email" name="correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></div>${campoClave('clave', 'Contraseña', 'current-password')}${msg ? `<p class="erp-error pa-error" role="alert">${esc(msg)}</p>` : '<p class="erp-error pa-error" data-error role="alert" hidden></p>'}
-        <button type="submit" class="m-btn m-btn-primario" title="Entra con su correo y contraseña">Entrar</button></form>
-        <div class="pa-btns pa-btns-lados"><button type="button" class="m-btn m-btn-secundario m-btn-sm" data-codigo title="Para quien recibió un código de invitación de la firma">Tengo un código de invitación</button><button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-olvide title="Le llega un correo para poner una contraseña nueva">Olvidé mi contraseña</button></div>`}
+        <button type="submit" class="m-btn m-btn-primario" title="Entra con su correo y contraseña">Entrar</button><p class="m-texto-suave pa-nota">¿Primera vez? Entre con el correo y la contraseña temporal que le dio la firma; al entrar escoge la suya.</p></form>
+        <div class="pa-btns pa-btns-lados"><button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-olvide title="Le llega un correo para poner una contraseña nueva">Olvidé mi contraseña</button><details class="pa-mas"><summary class="m-btn m-btn-fantasma m-btn-sm" title="Otras formas de entrar">Más</summary><div class="pa-mas-c"><button type="button" class="m-btn m-btn-secundario m-btn-sm" data-codigo title="Solo si la firma le dio un código en lugar de usuario y contraseña">Tengo un código de invitación</button></div></details></div>`}
       <p class="m-acceso-pie">${esc(CFG.nombre || 'ONE Control')} · Un servicio de ${esc(CFG.firma || 'Auditores & Consultores MONTERROSO')}</p></section></div></div>`;
     const f = $app.querySelector('[data-entrar]');
     if (f) f.addEventListener('submit', async e => { e.preventDefault(); if (!revisarForm(f)) return; const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Entrando…'; try { S.yo = await D.entrar(f.correo.value, f.clave.value); await arrancar(); } catch (x) { const el = f.querySelector('.pa-error'); el.textContent = x.message; el.hidden = false; } finally { b.disabled = false; b.textContent = 'Entrar'; } });
@@ -649,6 +663,24 @@
     f.querySelector('[data-ok]').addEventListener('click', ir); fm.addEventListener('submit', e => { e.preventDefault(); ir(); });
   }
 
+  function vistaPrimeraClave() {
+    $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Escoja su contraseña</h1></div>
+      <p class="m-texto-suave">Entró con la contraseña temporal que le dio la firma. Ponga ahora la suya: solo usted la sabe y con ella entra de aquí en adelante.</p>
+      <form class="pa-form" data-primera novalidate>${campoClave('clave', 'Contraseña nueva', 'new-password', 'Por lo menos 8 letras o números.')}${campoClave('clave2', 'Escríbala otra vez', 'new-password')}<p class="erp-error pa-error" data-error role="alert" hidden></p>
+        <button type="submit" class="m-btn m-btn-primario" title="Guarda su contraseña y entra al portal">Guardar y entrar</button></form>
+      <div class="pa-btns pa-btns-fin"><button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-salir3 title="Cierra la sesión sin cambiar la contraseña">Salir</button></div>
+      <p class="m-acceso-pie">${esc(CFG.nombre || 'ONE Control')} · Un servicio de ${esc(CFG.firma || 'Auditores & Consultores MONTERROSO')}</p></section></div></div>`;
+    const f = $app.querySelector('[data-primera]'), er = f.querySelector('.pa-error');
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); if (!revisarForm(f)) return;
+      if (f.clave.value !== f.clave2.value) { f.clave2.setAttribute('aria-invalid', 'true'); er.textContent = 'Las dos contraseñas no son iguales: escríbalas otra vez.'; er.hidden = false; f.clave2.focus(); return; }
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Guardando…';
+      try { await D.claveNueva(f.clave.value); aviso('Listo: su contraseña quedó guardada.', 'ok'); await arrancar(); } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; b.textContent = 'Guardar y entrar'; }
+    });
+    $app.querySelector('[data-salir3]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); });
+    setTimeout(() => { const i = f.querySelector('input'); if (i) i.focus(); }, 60);
+  }
+
   function escogerEmpresa() {
     const L = (S.yo && S.yo.empresas) || [];
     const f = hoja('¿A qué empresa entra?', `<div class="aud-in-lista">${L.map(m => `<button type="button" class="aud-in-fila pa-fila pa-fila-btn" data-e="${esc(m.empresa_id)}" title="Entra a ${esc(m.empresa)}"><span class="aud-in-n"><b>${esc(m.empresa)}</b><small>${esc(rolTxt(m))}</small></span><span class="pa-flecha" aria-hidden="true">›</span></button>`).join('')}</div>`, '');
@@ -657,8 +689,9 @@
 
   async function arrancar() {
     if (!S.yo) { vistaEntrar(); return; }
+    if (D.temp) { vistaPrimeraClave(); return; }
     const L = S.yo.empresas || [];
-    if (!L.length) { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Sin acceso</h1></div><p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) todavía no tiene acceso a ninguna empresa. Pida a la firma un código de invitación.</p><div class="pa-btns"><button type="button" class="m-btn m-btn-primario" data-codigo2 title="Escriba el código que le dio la firma">Tengo un código</button><button type="button" class="m-btn m-btn-secundario" data-salir2 title="Cierra la sesión">Salir</button></div></section></div></div>`; $app.querySelector('[data-codigo2]').addEventListener('click', hojaCodigo); $app.querySelector('[data-salir2]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); }); return; }
+    if (!L.length) { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Sin acceso</h1></div><p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) todavía no tiene acceso a ninguna empresa. Pida a la firma que le dé acceso.</p><div class="pa-btns"><button type="button" class="m-btn m-btn-primario" data-codigo2 title="Escriba el código que le dio la firma">Tengo un código</button><button type="button" class="m-btn m-btn-secundario" data-salir2 title="Cierra la sesión">Salir</button></div></section></div></div>`; $app.querySelector('[data-codigo2]').addEventListener('click', hojaCodigo); $app.querySelector('[data-salir2]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); }); return; }
     const g = leer(K.emp, ''); S.emp = L.find(m => m.empresa_id === g) || L[0];
     if (!/^#\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/');
     await pintar(true);
@@ -670,7 +703,10 @@
     try { await cargar(forzar); } catch (e) { aviso(traducir(e).message, 'mal', 7000); }
     const y = window.scrollY;
     let cuerpo = '', nav = '#/';
-    if (!conAud()) cuerpo = S.emp.docs ? vistaDocumentos() : '<section class="aud-card pa-tarjeta"><h2>Sin documentos</h2><p class="m-texto-suave">Su acceso todavía no incluye documentos. Pídalo a la firma.</p></section>';
+    if (ruta === 'pagos' && verPagos()) { cuerpo = window.PortalPagos.vista(); nav = '#/pagos'; }
+    else if (PF() && /^(vencimientos|citas|mensajes)$/.test(ruta)) { cuerpo = window.PortalFirma.vista(ruta); nav = '#/' + ruta; }
+    else if (PF() && !conAud()) { if (ruta === 'documentos') { cuerpo = vistaDocumentos(); nav = '#/documentos'; } else cuerpo = window.PortalFirma.inicio(); }
+    else if (!conAud()) cuerpo = S.emp.docs ? vistaDocumentos() : '<section class="aud-card pa-tarjeta"><h2>Sin documentos</h2><p class="m-texto-suave">Su acceso todavía no incluye documentos. Pídalo a la firma.</p></section>';
     else if (!ruta) cuerpo = vistaInicio();
     else if (ruta === 'documentos') { cuerpo = S.emp.docs ? vistaDocumentos() : vistaInicio(); nav = S.emp.docs ? h : '#/'; }
     else if (ruta === 'calendario') { cuerpo = vistaCalendario(); nav = h; }
@@ -683,6 +719,7 @@
     else if (ruta === 'arqueo') cuerpo = vistaArqueo();
     else if (ruta === 'conteo') cuerpo = vistaConteo();
     else cuerpo = vistaInicio();
+    if (verPagos() && window.PortalPagos.banda) cuerpo = window.PortalPagos.banda(ruta) + cuerpo;
     const ya = document.getElementById('vApp'), clave = S.emp.empresa_id + '|' + modoActual();
     if (ya && !ya.classList.contains('pa-sin-menu') && S.marcoDe === clave) {
       const t = document.createElement('div'); t.innerHTML = marco(cuerpo, nav);
@@ -691,6 +728,8 @@
       document.querySelectorAll('#menu a').forEach(x => { if (x.getAttribute('href') === nav) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     } else { $app.innerHTML = marco(cuerpo, nav); S.marcoDe = clave; }
     enlazarForm();
+    if (window.PortalPagos) window.PortalPagos.enlazar(document.getElementById('contenido'));
+    if (window.PortalFirma) window.PortalFirma.enlazar(PF() ? document.getElementById('contenido') : null);
     const dq = document.getElementById('docQ'); if (dq) dq.addEventListener('input', () => { S.docQ = dq.value; filtrarDocs(); });
     if (S.ultRuta === h) window.scrollTo(0, y); else window.scrollTo(0, 0);
     S.ultRuta = h;
@@ -803,6 +842,9 @@
       firmar();
     });
   }
+
+  if (window.PortalFirma) window.PortalFirma.iniciar({ esc, nl, pl, limpio, leer, poner, aviso, confirmar, traducir, D, ICO, emp: () => S.emp, docs: () => S.docs, tarjetaDocs: () => tarjetaDocs(), tarjetaPagos: () => verPagos() ? window.PortalPagos.tarjeta() : '', pintar: f => pintar(f) });
+  if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });
 
   (async () => {
     if (ES_FIRMA) { await paginaFirma(); return; }
