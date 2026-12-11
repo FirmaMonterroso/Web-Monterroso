@@ -269,9 +269,9 @@
   }
   if (R.classList.contains('cargando')) {
     var inicio = Date.now();
-    var listo = function () { setTimeout(quitarCarga, Math.max(0, (QUIETO ? 400 : 1700) - (Date.now() - inicio))); };
+    var listo = function () { setTimeout(quitarCarga, Math.max(0, (QUIETO ? 400 : 1150) - (Date.now() - inicio))); };
     if (D.readyState === 'complete') listo(); else W.addEventListener('load', listo);
-    setTimeout(quitarCarga, 3200);
+    setTimeout(quitarCarga, 2400);
   }
 
   $('year').textContent = new Date().getFullYear();
@@ -663,7 +663,7 @@
       return;
     }
     G.set('[data-anim], .reveal', { opacity: 1 });
-    var tl = G.timeline({ defaults: { ease: 'power3.out' }, delay: R.classList.contains('cargando') ? 1.5 : 0 });
+    var tl = G.timeline({ defaults: { ease: 'power3.out' }, delay: R.classList.contains('cargando') ? 1 : 0 });
     tl.from('.hero .eyebrow', { opacity: 0, y: 16, duration: .5 })
       .from('.hero .hero-logo', { opacity: 0, y: 26, scale: .94, duration: .9, ease: 'expo.out' }, '-=0.2')
       .from('.hero h1', { opacity: 0, y: 22, duration: .7 }, '-=0.5')

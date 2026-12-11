@@ -8,25 +8,7 @@ const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const N = paradas.length;
 const RETALHULEU = { lat: 14.536, lon: -91.677 };
 const CENTRO_GT = { lat: 15.35, lon: -90.35 };
-const CABECERAS = [
-  [[14.845, -91.518], [14.966, -91.794], [14.534, -91.503], [15.320, -91.471], [14.911, -91.361]],
-  [[14.773, -91.183], [14.661, -90.820], [14.557, -90.733], [14.305, -90.785], [15.031, -91.149]],
-  [[14.634, -90.507], [14.278, -90.299], [14.292, -89.895], [14.634, -89.989], [15.103, -90.317]],
-  [[15.470, -90.371], [16.927, -89.892], [14.972, -89.530], [14.800, -89.545], [15.727, -88.594], [14.854, -90.069]]
-];
 const GUATEMALA = [[14.53, -92.23], [14.3, -91.9], [14.05, -91.5], [13.92, -91.0], [13.91, -90.6], [13.82, -90.3], [13.73, -90.1], [13.9, -89.95], [14.12, -89.72], [14.43, -89.35], [14.6, -89.15], [14.9, -88.95], [15.2, -88.65], [15.72, -88.21], [15.68, -88.45], [15.75, -88.62], [15.83, -88.75], [15.89, -88.91], [15.9, -89.22], [17.82, -89.15], [17.82, -90.98], [17.25, -90.98], [17.25, -91.44], [16.9, -91.2], [16.5, -90.8], [16.07, -90.44], [16.07, -91.73], [15.26, -92.21], [14.85, -92.15]];
-const LUGARES = [
-  ["Retalhuleu", 14.536, -91.677, 0, 1],
-  ["Quetzaltenango", 14.845, -91.518, 1, -1],
-  ["Huehuetenango", 15.320, -91.471, 1, 1],
-  ["Escuintla", 14.305, -90.785, 2, -1],
-  ["Santa Cruz del Quiché", 15.031, -91.149, 2, 1],
-  ["Ciudad de Guatemala", 14.634, -90.507, 3, -1],
-  ["Jutiapa", 14.292, -89.895, 3, 1],
-  ["Cobán", 15.470, -90.371, 4, -1],
-  ["Flores, Petén", 16.927, -89.892, 4, 1],
-  ["Puerto Barrios", 15.727, -88.594, 4, 1]
-];
 const FINO = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const lim = (x, a, b) => Math.min(b, Math.max(a, x));
 const suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -76,7 +58,7 @@ function enEsfera(lat, lon, r) {
 }
 
 function mapas(mascara) {
-  const W = innerWidth < 760 ? 2048 : 4096, H = W / 2;
+  const W = innerWidth < 760 ? 1024 : 2048, H = W / 2;
   const base = document.createElement("canvas");
   base.width = W; base.height = H;
   const b = base.getContext("2d");
@@ -252,65 +234,37 @@ async function iniciar() {
   const ecliptica = new THREE.Mesh(new THREE.TorusGeometry(1.24, 0.004, 10, 220), matEcliptica);
   aros.add(meridiano, horizonte, ecliptica);
 
-  const tonoRuta = new THREE.Color("#FFF4DC");
-  const chispaMat = new THREE.MeshBasicMaterial({ color: 0xfff1cf, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  const chispaGeo = new THREE.SphereGeometry(0.0085, 12, 10);
-  const aroDestGeo = new THREE.RingGeometry(0.008, 0.0105, 32);
-  const matRuta = new THREE.MeshBasicMaterial({ color: tonoRuta, transparent: true, opacity: 0.95, depthWrite: false });
-  const puntoGeo = new THREE.SphereGeometry(0.0034, 16, 12);
-  const origen = enEsfera(RETALHULEU.lat, RETALHULEU.lon, 1.001);
-  const tandas = CABECERAS.map(lista => lista.map(([la, lo]) => {
-    const destino = enEsfera(la, lo, 1.001);
-    const ang = origen.angleTo(destino);
-    const ctrl = origen.clone().add(destino).normalize().multiplyScalar(1.001 + 0.004 + ang * 0.6);
-    const curva = new THREE.QuadraticBezierCurve3(origen, ctrl, destino);
-    const geo = new THREE.TubeGeometry(curva, 96, 0.0011, 6, false);
-    const total = geo.index.count;
-    geo.setDrawRange(0, 0);
-    const tubo = new THREE.Mesh(geo, matRuta);
-    const punto = new THREE.Mesh(puntoGeo, matRuta);
-    punto.position.copy(destino);
-    punto.scale.setScalar(0.001);
-    const chispa = new THREE.Mesh(chispaGeo, chispaMat);
-    chispa.visible = false;
-    const aroDest = new THREE.Mesh(aroDestGeo, new THREE.MeshBasicMaterial({ color: 0xf2dca8, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    aroDest.position.copy(destino);
-    aroDest.lookAt(destino.clone().multiplyScalar(2));
-    const luzC = luzCiudad(enEsfera(la, lo, 1.004), 0.03);
-    esfera.add(tubo, punto, chispa, aroDest, luzC);
-    return { geo, total, punto, curva, chispa, aroDest, luzC };
-  }));
-
   const caja = lienzo.parentElement;
-  const capa = document.createElement("div");
-  capa.className = "globo-nombres";
-  caja.appendChild(capa);
-  const nombres = LUGARES.map(([n, la, lo, k, lado]) => {
-    const e = document.createElement("span");
-    e.className = "globo-nombre" + (lado < 0 ? " izq" : "");
-    e.textContent = n;
-    capa.appendChild(e);
-    return { e, k, pos: enEsfera(la, lo, 1.004), op: -1 };
-  });
-  const vW = new THREE.Vector3(), vC = new THREE.Vector3();
+  const DPR = renderer.getPixelRatio();
+  let dprAhora = DPR;
 
   const escenario = seccion.querySelector(".escenario");
   const ANCHO = matchMedia("(min-width: 760px)");
-  const tramos = [...document.querySelectorAll(".stats, .creds, main > section.section, .frase, .cta-section, .site-footer")];
   let topSticky = parseFloat(getComputedStyle(escenario).top) || 0;
   addEventListener("resize", () => { topSticky = parseFloat(getComputedStyle(escenario).top) || 0; }, { passive: true });
-  let viaja = false, ladoX = 1, cV = 0;
+  let viaja = false;
+  const nitidez = e => {
+    const meta = Math.max(0.75, Math.min(DPR, DPR * e));
+    if (Math.abs(meta - dprAhora) / dprAhora < 0.15 && !(e >= 0.999 && dprAhora !== DPR)) return;
+    dprAhora = e >= 0.999 ? DPR : meta;
+    renderer.setPixelRatio(dprAhora);
+    const w = lienzo.clientWidth, h = lienzo.clientHeight;
+    if (w && h) renderer.setSize(w, h, false);
+  };
   const dejarViaje = () => {
     viaja = false;
     lienzo.classList.remove("viaja");
     ["left", "top", "width", "height", "transform", "opacity"].forEach(k => lienzo.style.removeProperty(k));
+    nitidez(1);
   };
   const viajar = dt => {
     const rS = seccion.getBoundingClientRect();
     const fin = rS.bottom - (topSticky + escenario.offsetHeight);
-    if (QUIETO || !ANCHO.matches || fin >= 0) { if (viaja) dejarViaje(); return false; }
+    const antes = rS.top - topSticky;
+    const pre = antes > 0;
+    if (QUIETO || (fin >= 0 && !pre)) { if (viaja) dejarViaje(); return false; }
     const cr = caja.getBoundingClientRect(), w = caja.offsetWidth, h = caja.offsetHeight;
-    const top = cr.top - fin;
+    const top = pre ? cr.top : cr.top - fin;
     if (!viaja) {
       viaja = true;
       lienzo.classList.add("viaja");
@@ -319,34 +273,32 @@ async function iniciar() {
     lienzo.style.top = top.toFixed(1) + "px";
     lienzo.style.width = w + "px";
     lienzo.style.height = h + "px";
-    const medio = innerHeight * 0.5;
-    let idx = -1, contacto = false;
-    for (let k = 0; k < tramos.length; k++) {
-      const b = tramos[k].getBoundingClientRect();
-      if (b.bottom < 0) continue;
-      if (b.top <= medio || idx < 0) { idx = k; contacto = tramos[k].classList.contains("cta-section") || tramos[k].classList.contains("site-footer"); }
-      if (b.top > medio) break;
-    }
-    const k = 1 - Math.exp(-dt / 520);
-    ladoX += ((contacto ? -1 : idx % 2 ? -1 : 1) - ladoX) * k;
-    cV += ((contacto ? 1 : 0) - cV) * k;
-    const t = suave(0, innerHeight * 0.75, -fin);
     const D = Math.min(w, h) / 1.5;
-    const diam = Math.min(innerWidth * 0.24, innerHeight * 0.36, 300) * (1 - cV) + Math.min(innerWidth * 0.5, innerHeight * 0.74, 620) * cV;
-    const sc = Math.min(1, diam / D);
-    const orilla = diam * (0.2 + cV * 0.12);
-    const cx = (ladoX + 1) / 2 * (innerWidth - orilla) + (1 - ladoX) / 2 * orilla;
-    const cy = innerHeight * (0.56 + cV * 0.2);
+    const ancho = ANCHO.matches;
+    const t = suave(0, innerHeight * 0.75, pre ? antes : -fin);
+    let diam, cx, cy, opF;
+    if (ancho) {
+      diam = Math.min(innerWidth * 0.34, innerHeight * 0.58, 480);
+      cx = innerWidth - diam * 0.24;
+      cy = innerHeight * 0.58 + (pre ? 0 : Math.sin(-fin * 0.0016) * innerHeight * 0.035);
+      opF = 0.5;
+    } else {
+      diam = innerWidth * 1.15;
+      cx = innerWidth * 0.8;
+      cy = innerHeight + diam * 0.06;
+      opF = 0.3;
+    }
+    const sc = Math.min(ancho ? 1 : 1.8, diam / D);
     const sx = cr.left + w / 2, sy = top + h / 2;
     const x = (cx - sx) * t, y = (cy - sy) * t, e = 1 + (sc - 1) * t;
-    const op = 1 + ((0.42 - cV * 0.04) * Math.min(1, Math.abs(ladoX) * 1.4) - 1) * t;
+    const op = 1 + (opF - 1) * t;
     lienzo.style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) scale(" + e.toFixed(4) + ")";
     lienzo.style.opacity = op.toFixed(3);
+    nitidez(e);
     return true;
   };
 
   let zLejos = 7;
-  const Z_CERCA = 1.72;
   const ajustar = () => {
     const w = lienzo.clientWidth, h = lienzo.clientHeight;
     if (!w || !h) return;
@@ -427,11 +379,11 @@ async function iniciar() {
     const meta = progreso() * (N - 1);
     actual = QUIETO ? 0 : actual + (meta - actual) * (1 - Math.exp(-dt / 340));
     const f = actual;
-    const cerca = QUIETO ? 0 : suave(0.15, 0.95, f) * (1 - suave(N - 1.95, N - 1.15, f));
+    const foco = QUIETO ? 0 : suave(0.15, 0.95, f) * (1 - suave(N - 1.95, N - 1.15, f));
 
     if (!QUIETO) {
-      giro = giroCorto(giro + dt * 0.00011 * (1 - cerca) * (1 - cV));
-      giro -= giroCorto(giro) * Math.min(1, dt / 260) * Math.max(cerca, cV * 0.4);
+      giro = giroCorto(giro + dt * 0.00011 * (1 - foco));
+      giro -= giroCorto(giro) * Math.min(1, dt / 260) * foco;
       const k = 1 - Math.exp(-dt / 420);
       rx += (my * 0.07 - rx) * k;
       ry += (mx * 0.11 - ry) * k;
@@ -442,62 +394,41 @@ async function iniciar() {
       dragX += velX * (dt / 16); dragY = lim(dragY + velY * (dt / 16), -0.7, 0.7);
       velX *= fr; velY *= fr;
       dragY *= Math.exp(-dt / 1400);
-      if (cerca > 0.02 || cV > 0.02) dragX = giroCorto(dragX) * Math.exp(-dt / 500 * Math.max(cerca, cV));
+      if (foco > 0.02) dragX = giroCorto(dragX) * Math.exp(-dt / 500 * foco);
     }
-    camara.position.z = zLejos + (Z_CERCA - zLejos) * cerca;
+    camara.position.z = zLejos;
     const llega = QUIETO ? 1 : salida((t - inicio) / 1600);
     conjunto.rotation.set(rx, ry + (1 - llega) * 0.9, 0);
     conjunto.scale.setScalar(0.9 + 0.1 * llega);
-    const az = -1.05 + f * 0.32 - cV * 0.6, el = 0.3;
+    const az = -1.05 + f * 0.32, el = 0.38;
     sol.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     luz.position.copy(sol).multiplyScalar(6);
     noche.material.uniforms.apagar.value = llega;
-    halo.material.uniforms.apagar.value = llega * (1 - cerca * 0.55);
+    halo.material.uniforms.apagar.value = llega;
     brillo.material.uniforms.apagar.value = llega;
-    polvoMat.opacity = 0.55 * llega * (1 - cerca);
+    polvoMat.opacity = 0.55 * llega;
     polvo.visible = polvoMat.opacity > 0.01;
     polvo.rotation.y = (QUIETO ? 0 : t * 0.000025) + f * 0.12;
-    esfera.rotation.y = frenteR + (frenteC - frenteR) * cerca + giro + Math.sin(f * 1.3) * 0.05 * cerca + dragX;
-    inclinacion.rotation.x = 0.18 * (1 - cerca) + latC * cerca + dragY;
-    inclinacion.rotation.z = -0.41 * (1 - cerca);
-    pin.scale.setScalar((1 - cerca * 0.84) * (1 + cV * 0.4));
-    luzRet.material.opacity = llega * (0.8 + 0.2 * Math.sin(t * 0.0021));
+    esfera.rotation.y = frenteR + (frenteC - frenteR) * foco + giro + dragX;
+    inclinacion.rotation.x = 0.18 * (1 - foco) + latC * 0.55 * foco + dragY;
+    inclinacion.rotation.z = -0.41 * (1 - foco);
+    const late = QUIETO ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.0021);
+    luzRet.material.opacity = llega * (0.7 + 0.3 * late);
     const px = (camara.position.z - 1) * 2 * Math.tan(camara.fov * Math.PI / 360) / Math.max(1, lienzo.clientHeight);
-    luzRet.scale.setScalar(px * (26 + cV * 14));
-    lienzo.style.setProperty("--lente", (100 - cerca * 40).toFixed(1) + "%");
+    luzRet.scale.setScalar(px * (24 + late * 8));
 
     const deriva = QUIETO ? 0 : t * 0.00004;
     meridiano.rotation.set(0, 0.5 + f * 0.35 + deriva * 0.6, 0);
     horizonte.rotation.set(Math.PI / 2 - 0.32 - f * 0.05, 0, f * 0.2 + deriva * 0.3);
     ecliptica.rotation.set(Math.PI / 2 - 0.85 + Math.sin(f * 0.9) * 0.18, 0.41, -f * 0.25 - deriva * 0.8);
     aros.rotation.y = -0.18 + f * 0.06;
-    aros.scale.setScalar(1 + cerca * 0.35);
     const entra = k => QUIETO ? 1 : salida((t - inicio - k * 70) / 900);
     [[meridiano, [matMeridiano]], [horizonte, [matHorizonte, matMarcas]], [ecliptica, [matEcliptica]]].forEach(([aro, mats], k) => {
       const e = entra(k);
       aro.scale.setScalar(0.72 + 0.28 * e);
       aro.rotation.z += (1 - e) * 1.1;
-      const o = e * (1 - cerca * 0.94);
-      mats.forEach(x => { x.opacity = o; });
-      aro.visible = o > 0.02;
-    });
-
-    chispaMat.opacity = 0.95;
-    tandas.forEach((lista, b) => {
-      const pr = QUIETO ? 1 : suave(b + 0.35, b + 1, f);
-      lista.forEach((r, i) => {
-        const pi = QUIETO ? 1 : lim(pr * 1.25 - i * 0.06, 0, 1);
-        r.geo.setDrawRange(0, Math.floor(r.total * pi / 3) * 3);
-        r.punto.scale.setScalar(Math.max(0.001, suave(0.85, 1, pi)) * Math.min(1, px * 4 / 0.0068));
-        const lista2 = pi >= 1 && !QUIETO;
-        r.chispa.visible = lista2;
-        if (lista2) { r.chispa.position.copy(r.curva.getPoint(((t * 0.00042) + i * 0.19 + b * 0.07) % 1)); r.chispa.scale.setScalar(Math.min(1, px * 5 / 0.017)); }
-        const ola = QUIETO ? 0 : ((t * 0.0005) + i * 0.23) % 1;
-        r.aroDest.scale.setScalar((1 + ola * 2.2) * Math.min(1, px * 9 / 0.021));
-        r.aroDest.material.opacity = pi >= 1 ? (1 - ola) * 0.7 : 0;
-        r.luzC.material.opacity = suave(0.7, 1, pi) * (QUIETO ? 0.9 : 0.72 + 0.28 * Math.sin(t * 0.0024 + i * 1.7 + b * 2.3));
-        r.luzC.scale.setScalar(px * 15);
-      });
+      mats.forEach(x => { x.opacity = e; });
+      aro.visible = e > 0.02;
     });
 
     const pulso = QUIETO ? 0.5 : (t * 0.0006) % 1;
@@ -506,21 +437,6 @@ async function iniciar() {
 
     renderer.render(escena, camara);
     seccion.classList.add("listo");
-    const cw = lienzo.clientWidth, ch = lienzo.clientHeight;
-    nombres.forEach(o => {
-      const act = viaja ? 0 : QUIETO ? (o.k === 0 ? 1 : 0) : 1 - suave(0.28, 0.6, Math.abs(f - o.k));
-      let op = 0;
-      if (act > 0.01) {
-        vW.copy(o.pos).applyMatrix4(esfera.matrixWorld);
-        vC.copy(camara.position).sub(vW).normalize();
-        op = act * llega * suave(0.12, 0.4, vW.clone().normalize().dot(vC));
-        if (op > 0.01) {
-          vW.project(camara);
-          o.e.style.transform = "translate(" + ((vW.x + 1) / 2 * cw).toFixed(1) + "px, " + ((1 - vW.y) / 2 * ch).toFixed(1) + "px)";
-        }
-      }
-      if (Math.abs(op - o.op) > 0.004) { o.e.style.opacity = op.toFixed(3); o.op = op; }
-    });
     const quieto = Math.abs(meta - actual) < 0.001 && Math.abs(mx * 0.11 - ry) < 0.0005 && Math.abs(my * 0.07 - rx) < 0.0005 && t - inicio > 1300;
     if (!QUIETO || !quieto || arrastra || Math.abs(velX) + Math.abs(velY) > 0.0002) pedir();
   }
@@ -531,17 +447,23 @@ if (seccion && lienzo) {
   if (!webgl()) seccion.classList.add("sin-3d");
   else {
     let arrancado = false;
+    const R = document.documentElement;
+    const correr = () => iniciar().catch(() => seccion.classList.add("sin-3d"));
+    const libre = () => { if (window.requestIdleCallback) requestIdleCallback(correr, { timeout: 900 }); else setTimeout(correr, 200); };
     const arrancar = () => {
       if (arrancado) return;
       arrancado = true;
       io.disconnect();
       removeEventListener("scroll", pasado);
-      iniciar().catch(() => seccion.classList.add("sin-3d"));
+      if (!R.classList.contains("cargando")) { libre(); return; }
+      const mo = new MutationObserver(() => { if (!R.classList.contains("cargando")) { mo.disconnect(); setTimeout(libre, 150); } });
+      mo.observe(R, { attributes: true, attributeFilter: ["class"] });
     };
     const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) arrancar(); }, { rootMargin: "600px 0px" });
     const pasado = () => { if (seccion.getBoundingClientRect().bottom < innerHeight) arrancar(); };
     io.observe(seccion);
     addEventListener("scroll", pasado, { passive: true });
     pasado();
+    if (!QUIETO) arrancar();
   }
 }
