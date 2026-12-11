@@ -57,9 +57,10 @@
   };
   const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
-  function modoActual() { const m = leer(K.modo, ''); return m === 'oscuro' ? 'oscuro' : 'claro'; }
-  function aplicarModo() { const m = modoActual(); document.documentElement.dataset.modo = m; const t = document.querySelector('meta[name="theme-color"]'); if (t) t.content = m === 'oscuro' ? '#170f12' : '#f7f2ea'; }
+  function modoActual() { if (window.MonterrosoTema) return document.documentElement.dataset.modo === 'oscuro' ? 'oscuro' : 'claro'; const m = leer(K.modo, ''); return m === 'oscuro' ? 'oscuro' : 'claro'; }
+  function aplicarModo() { const m = modoActual(); if (!window.MonterrosoTema) document.documentElement.dataset.modo = m; const t = document.querySelector('meta[name="theme-color"]'); if (t) t.content = (window.MonterrosoTema && getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()) || (m === 'oscuro' ? '#170f12' : '#f7f2ea'); }
   aplicarModo();
+  document.addEventListener('monterroso:tema', () => { aplicarModo(); poner(K.modo, modoActual()); const b = document.getElementById('bTema'); if (b) b.title = modoActual() === 'oscuro' ? 'Cambia a modo claro' : 'Cambia a modo oscuro'; });
 
   function aviso(t, tipo, ms) {
     const caja = document.getElementById('avisos'); if (!caja) return;
@@ -286,7 +287,7 @@
     return `<div class="erp-luces" aria-hidden="true"></div><div class="m-app" id="vApp" data-lateral="">
       <nav class="m-lateral" aria-label="Menú del portal" data-aud="" data-aud-mod="assurance">${mone(aud ? 'Assurance' : 'Firma')}
         <div id="menu">${grupos.map(([g, L]) => `<div class="m-grupo">${g}</div>` + L.map(([h, i, t, n]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span>${n ? `<span class="pf-nav-n" title="${n} sin leer">${n}</span>` : ''}<svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')).join('')}</div>
-        <div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}><span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span><span class="m-txt"><b>${esc(m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
+        <div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${window.PortalPerfil ? 'data-perfil title="Su portal: sus colores, sus datos y sus avisos"' : otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}>${window.PortalPerfil ? window.PortalPerfil.avatar(m) : `<span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span>`}<span class="m-txt"><b>${esc((window.PortalPerfil && window.PortalPerfil.nombre()) || m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
       </nav>
       <header class="erp-barra-mes" id="barraMes" data-enc="1" data-aud=""><button type="button" id="bmMenu" class="erp-bm-menu" data-menu aria-expanded="false" title="Abre el menú" aria-label="Abrir el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="aud-bm" role="group"><span class="erp-bm-etq">Empresa</span><span class="aud-bm-elegir"><span>${esc(m.empresa)}</span></span></div>
@@ -304,7 +305,7 @@
     const accAb = H.flatMap(p => (p.datos.acciones || []).filter(c => c.estado === 'abierto' || c.estado === 'proceso'));
     const reqPend = R.filter(p => !ultimoDe(p.id));
     const camino = misEnvios().filter(x => S.buzon.some(b => b.id === x.id)).length;
-    const nombre = (S.emp.nombre || '').split(' ')[0];
+    const nombre = ((window.PortalPerfil && window.PortalPerfil.nombre()) || S.emp.nombre || '').split(' ')[0];
     const pend = [
       ...reqPend.map(p => ({ h: '#/req/' + encodeURIComponent(p.id), t: p.datos.texto, s: `Requerimiento${p.datos.lim ? ' · para el ' + fCorta(p.datos.lim) : ''}${p.datos.area ? ' · ' + p.datos.area : ''}`, c: p.datos.lim && p.datos.lim < h0 ? ['Atrasado', 'mal'] : ['Por responder', 'medio'] })),
       ...H.flatMap(p => (p.datos.acciones || []).filter(c => (c.estado === 'abierto' || c.estado === 'proceso') && c.fecha && c.fecha <= iso(new Date(Date.now() + 30 * 864e5))).map(c => ({ h: '#/rec/' + encodeURIComponent(p.id), t: c.accion, s: `Plan de acción · ${p.datos.area || ''} · vence el ${fCorta(c.fecha)}`, c: c.fecha < h0 ? ['Vencida', 'mal'] : ['Por vencer', 'medio'] }))),
@@ -664,7 +665,7 @@
   }
 
   function vistaPrimeraClave() {
-    $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Escoja su contraseña</h1></div>
+    $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}${window.PortalPerfil ? '<span class="m-etiqueta">Paso 1 de 2</span>' : ''}<h1 class="m-titulo-3">Escoja su contraseña</h1></div>
       <p class="m-texto-suave">Entró con la contraseña temporal que le dio la firma. Ponga ahora la suya: solo usted la sabe y con ella entra de aquí en adelante.</p>
       <form class="pa-form" data-primera novalidate>${campoClave('clave', 'Contraseña nueva', 'new-password', 'Por lo menos 8 letras o números.')}${campoClave('clave2', 'Escríbala otra vez', 'new-password')}<p class="erp-error pa-error" data-error role="alert" hidden></p>
         <button type="submit" class="m-btn m-btn-primario" title="Guarda su contraseña y entra al portal">Guardar y entrar</button></form>
@@ -675,7 +676,7 @@
       e.preventDefault(); if (!revisarForm(f)) return;
       if (f.clave.value !== f.clave2.value) { f.clave2.setAttribute('aria-invalid', 'true'); er.textContent = 'Las dos contraseñas no son iguales: escríbalas otra vez.'; er.hidden = false; f.clave2.focus(); return; }
       const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Guardando…';
-      try { await D.claveNueva(f.clave.value); aviso('Listo: su contraseña quedó guardada.', 'ok'); await arrancar(); } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; b.textContent = 'Guardar y entrar'; }
+      try { await D.claveNueva(f.clave.value); aviso('Listo: su contraseña quedó guardada.', 'ok'); S.trasClave = true; await arrancar(); } catch (x) { er.textContent = x.message; er.hidden = false; b.disabled = false; b.textContent = 'Guardar y entrar'; }
     });
     $app.querySelector('[data-salir3]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); });
     setTimeout(() => { const i = f.querySelector('input'); if (i) i.focus(); }, 60);
@@ -692,6 +693,7 @@
     if (D.temp) { vistaPrimeraClave(); return; }
     const L = S.yo.empresas || [];
     if (!L.length) { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Sin acceso</h1></div><p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) todavía no tiene acceso a ninguna empresa. Pida a la firma que le dé acceso.</p><div class="pa-btns"><button type="button" class="m-btn m-btn-primario" data-codigo2 title="Escriba el código que le dio la firma">Tengo un código</button><button type="button" class="m-btn m-btn-secundario" data-salir2 title="Cierra la sesión">Salir</button></div></section></div></div>`; $app.querySelector('[data-codigo2]').addEventListener('click', hojaCodigo); $app.querySelector('[data-salir2]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); }); return; }
+    if (window.PortalPerfil) { await window.PortalPerfil.cargar().catch(() => null); if (window.PortalPerfil.falta()) { const tras = !!S.trasClave; S.trasClave = false; window.PortalPerfil.bienvenida({ paso: tras ? '2 de 2' : '', alFin: () => arrancar() }); return; } }
     const g = leer(K.emp, ''); S.emp = L.find(m => m.empresa_id === g) || L[0];
     if (!/^#\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/');
     await pintar(true);
@@ -738,7 +740,8 @@
   $app.addEventListener('click', async e => {
     if (e.target.closest('[data-menu-velo]') || e.target.closest('#menu a')) { const ap = document.getElementById('vApp'); if (ap) ap.removeAttribute('data-menu-abierto'); const v = $app.querySelector('[data-menu-velo]'); if (v) v.classList.remove('ver'); const mb = document.getElementById('bmMenu'); if (mb) mb.setAttribute('aria-expanded', 'false'); }
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if ('modo' in b.dataset) { poner(K.modo, modoActual() === 'oscuro' ? 'claro' : 'oscuro'); aplicarModo(); b.title = modoActual() === 'oscuro' ? 'Cambia a modo claro' : 'Cambia a modo oscuro'; return; }
+    if ('perfil' in b.dataset) { window.PortalPerfil.hoja(); return; }
+    if ('modo' in b.dataset) { if (window.MonterrosoTema) window.MonterrosoTema.alternarModo(); else { poner(K.modo, modoActual() === 'oscuro' ? 'claro' : 'oscuro'); aplicarModo(); } b.title = modoActual() === 'oscuro' ? 'Cambia a modo claro' : 'Cambia a modo oscuro'; return; }
     if ('menu' in b.dataset) { const ap = document.getElementById('vApp'), ab = !ap.hasAttribute('data-menu-abierto'); ap.toggleAttribute('data-menu-abierto', ab); b.setAttribute('aria-expanded', String(ab)); const v = $app.querySelector('[data-menu-velo]'); if (v) v.classList.toggle('ver', ab); return; }
     if ('salir' in b.dataset) { confirmar('¿Salir?', 'Se cierra su sesión en este equipo. Lo que dejó a medias se queda guardado aquí.', 'Salir', async () => { await D.salir(); S.yo = null; S.emp = null; location.hash = ''; vistaEntrar(); }); return; }
     if ('empresa' in b.dataset) { escogerEmpresa(); return; }
@@ -844,6 +847,7 @@
   }
 
   if (window.PortalFirma) window.PortalFirma.iniciar({ esc, nl, pl, limpio, leer, poner, aviso, confirmar, traducir, D, ICO, emp: () => S.emp, docs: () => S.docs, tarjetaDocs: () => tarjetaDocs(), tarjetaPagos: () => verPagos() ? window.PortalPagos.tarjeta() : '', pintar: f => pintar(f) });
+  if (window.PortalPerfil) window.PortalPerfil.iniciar({ esc, limpio, aviso, hoja, traducir, D, CFG, app: $app, emp: () => S.emp, yo: () => S.yo, monePortada, escogerEmpresa, repintar: () => { S.marcoDe = ''; pintar(); } });
   if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });
 
   (async () => {

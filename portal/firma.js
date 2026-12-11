@@ -26,7 +26,12 @@
   const fLarga = f => { const d = dd(f); return `${DS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
   const fCorta = f => { const d = dd(f); return `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`; };
   const may = t => t.charAt(0).toUpperCase() + t.slice(1);
-  const habil = d => d.getDay() !== 0 && d.getDay() !== 6;
+  const pascua = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mes - 1, dia); };
+  const FER_FIJOS = ['01-01', '05-01', '06-30', '09-15', '10-20', '11-01', '12-25'], MEDIO_DIA = ['12-24', '12-31'];
+  const feriado = d => { const md = pad(d.getMonth() + 1) + '-' + pad(d.getDate()); if (FER_FIJOS.includes(md)) return true; const p = pascua(d.getFullYear()), dif = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - p) / 864e5); return dif >= -3 && dif <= -1; };
+  const medioDia = d => MEDIO_DIA.includes(pad(d.getMonth() + 1) + '-' + pad(d.getDate()));
+  const habil = d => d.getDay() !== 0 && d.getDay() !== 6 && !feriado(d);
+  const horasDe = f => medioDia(dd(f)) ? HORAS.filter(h => h < '12:00') : HORAS;
   const claveGT = t => { const d = new Date(new Date(t).getTime() - 6 * 3600000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
   const horaGT = t => claveGT(t).slice(11);
   const diaGT = t => claveGT(t).slice(0, 10);
@@ -102,7 +107,7 @@
   function saludo() { const h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Guatemala', hour: 'numeric', hour12: false }).format(new Date()); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; }
 
   function inicio() {
-    const emp = C.emp(), nombre = String(emp.nombre || '').split(' ')[0], pv = proxVence(), vc = vencidos(), nl = sinLeer(), cv = citasVivas(), dn = docsNuevos(), D = C.docs() || [];
+    const emp = C.emp(), nombre = String((window.PortalPerfil && window.PortalPerfil.nombre()) || emp.nombre || '').split(' ')[0], pv = proxVence(), vc = vencidos(), nl = sinLeer(), cv = citasVivas(), dn = docsNuevos(), D = C.docs() || [];
     const res = [];
     if (vc.length) res.push(C.pl(vc.length, 'impuesto vencido sin marcar', 'impuestos vencidos sin marcar'));
     const q15 = pv.filter(x => diasA(x.fecha) <= 15).length; if (q15) res.push(C.pl(q15, 'vencimiento en los próximos 15 días', 'vencimientos en los próximos 15 días'));
@@ -137,10 +142,10 @@
       celdas.push(L.length ? `<button type="button" class="pf-c${f === h0 ? ' hoy' : ''}${fin ? ' fin' : ''}" data-pf-dia="${f}" aria-pressed="${F.dia === f}" data-tono="${tono}" title="${esc(L.map(x => x.titulo + ' · ' + estadoV(x)[0]).join('\n'))}" aria-label="${esc(may(fLarga(f)) + ': ' + L.map(x => x.titulo).join(', '))}"><span>${d}</span><i aria-hidden="true">${L.slice(0, 3).map(() => '<em></em>').join('')}</i></button>` : `<span class="pf-c${f === h0 ? ' hoy' : ''}${fin ? ' fin' : ''}"><span>${d}</span></span>`);
     }
     const lista = (F.dia ? del.filter(x => x.fecha === F.dia) : del).sort((a, b) => a.fecha.localeCompare(b.fecha));
-    const pend = del.filter(x => x.estado === 'pendiente').length;
+    const venc = del.filter(x => x.estado === 'pendiente' && x.fecha < h0).length, pend = del.filter(x => x.estado === 'pendiente' && x.fecha >= h0).length;
     return `<div class="pf-cal-cab"><button type="button" class="pf-cal-n" data-pf-mes="-1" title="Mes anterior" aria-label="Mes anterior">${sv('izq')}</button><h3>${may(MESES[mm - 1])} ${y}</h3><button type="button" class="pf-cal-n" data-pf-mes="1" title="Mes siguiente" aria-label="Mes siguiente">${sv('der')}</button>${m !== h0.slice(0, 7) ? '<button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-pf-mes="0" title="Regresa a este mes">Este mes</button>' : ''}</div>
       <div class="pf-cal-g" role="grid" aria-label="Días de ${MESES[mm - 1]}">${['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(t => `<span class="pf-c-d" aria-hidden="true">${t}</span>`).join('')}${celdas.join('')}</div>
-      <div class="pf-cal-l"><div class="aud-in-lcab"><h4>${F.dia ? esc(may(fLarga(F.dia))) : 'Todo el mes'}</h4><span class="m-texto-suave">${F.dia ? '<button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-pf-dia="" title="Muestra todo el mes">Ver todo el mes</button>' : esc(del.length ? C.pl(del.length, 'vencimiento', 'vencimientos') + (pend ? ' · ' + C.pl(pend, 'pendiente', 'pendientes') : ' · todo presentado') : 'Sin vencimientos')}</span></div>${lista.length ? `<div class="pf-vs">${lista.map(filaV).join('')}</div>` : '<p class="m-texto-suave">No hay vencimientos publicados este mes.</p>'}</div>`;
+      <div class="pf-cal-l"><div class="aud-in-lcab"><h4>${F.dia ? esc(may(fLarga(F.dia))) : 'Todo el mes'}</h4><span class="m-texto-suave">${F.dia ? '<button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-pf-dia="" title="Muestra todo el mes">Ver todo el mes</button>' : esc(del.length ? C.pl(del.length, 'vencimiento', 'vencimientos') + (venc ? ' · ' + C.pl(venc, 'vencido sin marcar', 'vencidos sin marcar') : '') + (pend ? ' · ' + C.pl(pend, 'pendiente', 'pendientes') : '') + (venc || pend ? '' : ' · todo presentado') : 'Sin vencimientos')}</span></div>${lista.length ? `<div class="pf-vs">${lista.map(filaV).join('')}</div>` : '<p class="m-texto-suave">No hay vencimientos publicados este mes.</p>'}</div>`;
   }
   function vistaCal() {
     const cab = `<section class="aud-card pa-tarjeta"><h2>Calendario de vencimientos</h2><p class="m-texto-suave">Las fechas en que vence cada impuesto de su empresa, ya con los días inhábiles. La firma marca cada uno cuando lo presenta.</p><div class="pf-ley" aria-hidden="true"><span data-tono="pend">Pendiente</span><span data-tono="ok">Presentado</span><span data-tono="mal">Venció sin marcar</span></div></section>`;
@@ -156,7 +161,7 @@
   function horasHtml() {
     const d = F.cita.dia;
     if (!d) return '<p class="m-texto-suave pf-h-nada">Escoja primero el día.</p>';
-    return `<div class="pf-horas" role="group" aria-label="Horas libres del ${esc(fLarga(d))}">${HORAS.map(h => { const oc = !!F.ocup[d + ' ' + h]; return `<button type="button" class="pf-h" data-pf-hora="${h}" aria-pressed="${F.cita.hora === h}"${oc ? ' disabled title="Esa hora ya está ocupada"' : ` title="Pide la cita a las ${h}"`}>${h}</button>`; }).join('')}</div>`;
+    return `<div class="pf-horas" role="group" aria-label="Horas libres del ${esc(fLarga(d))}">${horasDe(d).map(h => { const oc = !!F.ocup[d + ' ' + h]; return `<button type="button" class="pf-h" data-pf-hora="${h}" aria-pressed="${F.cita.hora === h}"${oc ? ' disabled title="Esa hora ya está ocupada"' : ` title="Pide la cita a las ${h}"`}>${h}</button>`; }).join('')}</div>`;
   }
   function vistaCitas() {
     const cab = `<section class="aud-card pa-tarjeta"><h2>Citas con la firma</h2><p class="m-texto-suave">Pida una reunión en la oficina o por videollamada. La firma la confirma y le avisa; si no puede llegar, cancélela aquí con al menos dos horas.</p></section>`;

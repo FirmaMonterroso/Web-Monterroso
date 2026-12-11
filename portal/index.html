@@ -7,11 +7,12 @@
 <meta name="description" content="Portal del cliente de ONE Control: sus documentos y pagos con la firma, y M ONE Assurance para la auditoría interna. Un servicio de Auditores & Consultores MONTERROSO.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f7f2ea">
-<script>try{if(JSON.parse(localStorage.getItem('m1a.modo'))==='oscuro'){document.documentElement.dataset.modo='oscuro';var t=document.querySelector('meta[name="theme-color"]');if(t)t.content='#170f12';}}catch(e){}</script>
+<script>try{var L=localStorage,m=JSON.parse(L.getItem('m1a.modo'));if(m==='oscuro'){document.documentElement.dataset.modo='oscuro';var t=document.querySelector('meta[name="theme-color"]');if(t)t.content='#170f12';}if(!L.getItem('monterroso.tema'))L.setItem('monterroso.tema','vino');if(!L.getItem('monterroso.modo'))L.setItem('monterroso.modo',m==='oscuro'?'oscuro':'claro');}catch(e){}</script>
+<script src="marca/monterroso-temas.js?v=p2"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="marca/iconos/icono-32.png">
 <link rel="apple-touch-icon" href="marca/iconos/icono-180.png">
-<link rel="stylesheet" href="mone.css?v=m9"><link rel="stylesheet" href="app.css?v=m13">
+<link rel="stylesheet" href="mone.css?v=m9"><link rel="stylesheet" href="app.css?v=m14">
 <link rel="stylesheet" href="intro.css?v=i3"><script src="config.js"></script>
 </head>
 <body>
@@ -20,8 +21,9 @@
 <div id="hojas"></div>
 <div id="avisos" class="pa-avisos" role="status" aria-live="polite"></div>
 <script src="pagos.js?v=m13"></script>
-<script src="firma.js?v=m13"></script>
-<script src="app.js?v=m13"></script>
+<script src="perfil.js?v=m14"></script>
+<script src="firma.js?v=m14"></script>
+<script src="app.js?v=m14"></script>
 <script src="intro.js?v=i3"></script>
 </body>
 </html>

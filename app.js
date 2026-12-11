@@ -51,8 +51,8 @@
     'k-k': 'Who will serve you', 'k-p': 'Public Accountant and Auditor, in charge of every engagement. Tap the card to see both sides and save the contact to your phone.', 'k-hint': 'Tap to flip', 'k-d1': 'Licensed Public Accountant and Auditor', 'k-d2': 'In charge of every engagement, start to finish', 'k-d3': 'In Retalhuleu and online for all of Guatemala', 'k-b1': 'Save contact', 'k-b2': 'Share',
     'a-k': 'Book a meeting', 'a-h': 'Book an hour with the CPA', 'a-p': 'One hour, at the office or by video call. Choose the day and we confirm on WhatsApp.', 'a-1': 'Choose the day and time', 'a-2': 'Leave your details and the topic', 'a-3': 'We confirm the meeting', 'a-dia': 'Day', 'a-hora': 'Time', 'a-e-hora': 'Choose a time.', 'a-nom': 'Name', 'a-tel': 'Phone', 'a-tema': 'What would you like to talk about?', 'a-b': 'Request the meeting on WhatsApp', 'a-ok-h': 'Your meeting is ready to send', 'a-ok-p': 'We opened WhatsApp with your meeting already written. Just send it and we will confirm.',
     'k2-h': 'Let\'s talk about your next audit', 'k2-p': 'Tell us about your situation and we will reply with a clear proposal. No commitment.', 'k2-esc': 'Also here', 'k2-tel': 'Phone', 'sb1': 'Call', 'sb3': 'Email', 'sb4': 'Location',
-    'l-nom': 'Full name', 'l-emp': 'Company', 'l-tel': 'Phone', 'l-cor': 'Email', 'l-msg': 'How can we help?', 'l-b': 'Send on WhatsApp', 'l-ok-h': 'Your message is ready', 'l-ok-p': 'We opened WhatsApp with your message already written. Just send it and we will reply.',
-    'e-nombre': 'Please enter your name.', 'e-tel': 'Please check the phone number.', 'e-correo': 'Please enter a valid email.',
+    'l-nom': 'Full name', 'l-emp': 'Company', 'l-nit': 'Tax ID (NIT, optional)', 'l-tel': 'Phone', 'l-cor': 'Email', 'l-msg': 'How can we help?', 'l-b': 'Send on WhatsApp', 'l-ok-h': 'Your message is ready', 'l-ok-p': 'We opened WhatsApp with your message already written. Just send it and we will reply.',
+    'e-nombre': 'Please enter your name.', 'e-tel': 'Please check the phone number.', 'e-nit': 'Please check the Tax ID.', 'e-correo': 'Please enter a valid email.',
     'portal': 'Client portal', 'wa-txt': 'Let\'s talk', 'cerrar': 'Close', 'tb-prox': 'Next deadline',
     'rl0': 'Start', 'rl1': 'Audits', 'rl2': 'Consulting', 'rl3': 'Tax defense', 'rl4': 'Accounting', 'rl5': 'Filings',
     'u-aud': 'Audit · progress', 'u-a1': 'Planning and diagnosis', 'u-a2': 'Internal control review', 'u-a3': 'Fieldwork', 'u-a4': 'Signed opinion',
@@ -462,7 +462,8 @@
   var REGLAS = {
     nombre: { req: true, test: function (v) { return v.length >= 2; } },
     correo: { req: false, test: function (v) { return v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); } },
-    telefono: { req: false, test: function (v) { return v === '' || /^[\d+\s()\-]{8,}$/.test(v); } }
+    telefono: { req: false, test: function (v) { return v === '' || /^[\d+\s()\-]{8,}$/.test(v); } },
+    nit: { req: false, test: function (v) { return v === '' || /^c\.?\s?f\.?$/i.test(v) || /^\d{1,12}\s?-?\s?[\dkK]$/.test(v); } }
   };
   function validar(form, nombres) {
     var malo = null;
@@ -492,12 +493,14 @@
   var form = $('lead-form');
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var malo = validar(form, ['nombre', 'telefono', 'correo']);
+    var malo = validar(form, ['nombre', 'nit', 'telefono', 'correo']);
     if (malo) { malo.focus(); return; }
     var en = lang() === 'en';
-    var nombre = form.nombre.value.trim(), empresa = form.empresa.value.trim(), tel = form.telefono.value.trim(), correo = form.correo.value.trim(), mensaje = form.mensaje.value.trim();
-    var texto = (en ? 'Hello, I am ' : 'Buenas, soy ') + nombre + (empresa ? ' (' + empresa + ')' : '') + '.' + (mensaje ? ' ' + mensaje : '') + (correo ? ' · ' + correo : '') + (tel ? ' · ' + tel : '');
-    nube('web_mandar_mensaje', { p_nombre: nombre, p_empresa: empresa, p_telefono: tel, p_correo: correo, p_tema: necSel, p_mensaje: mensaje, p_idioma: lang() }, true);
+    var nombre = form.nombre.value.trim(), empresa = form.empresa.value.trim(), tel = form.telefono.value.trim(), correo = form.correo.value.trim(), mensaje = form.mensaje.value.trim(), nit = form.nit.value.trim().toUpperCase();
+    var texto = (en ? 'Hello, I am ' : 'Buenas, soy ') + nombre + (empresa ? ' (' + empresa + ')' : '') + '.' + (mensaje ? ' ' + mensaje : '') + (nit ? ' · NIT ' + nit : '') + (correo ? ' · ' + correo : '') + (tel ? ' · ' + tel : '');
+    var datos = { p_nombre: nombre, p_empresa: empresa, p_telefono: tel, p_correo: correo, p_tema: necSel, p_mensaje: mensaje, p_idioma: lang() };
+    if (nit) datos.p_nit = nit;
+    nube('web_mandar_mensaje', datos, true);
     form.hidden = true;
     var ok = $('form-success'); ok.classList.add('show'); ok.focus();
     abrirWA(wa(null, texto), ok);

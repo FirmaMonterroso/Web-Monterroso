@@ -538,9 +538,12 @@
               <div class="field"><label for="lf-nombre" data-t="l-nom">Nombre y apellido</label><input id="lf-nombre" name="nombre" type="text" autocomplete="name" required><span class="field-error" data-t="e-nombre">Indique su nombre.</span></div>
               <div class="row2">
                 <div class="field"><label for="lf-empresa" data-t="l-emp">Empresa</label><input id="lf-empresa" name="empresa" type="text" autocomplete="organization"></div>
-                <div class="field"><label for="lf-telefono" data-t="l-tel">Teléfono</label><input id="lf-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel"><span class="field-error" data-t="e-tel">Revise el teléfono.</span></div>
+                <div class="field"><label for="lf-nit" data-t="l-nit">NIT (opcional)</label><input id="lf-nit" name="nit" type="text" autocomplete="off" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="20"><span class="field-error" data-t="e-nit">Revise el NIT.</span></div>
               </div>
-              <div class="field"><label for="lf-correo" data-t="l-cor">Correo</label><input id="lf-correo" name="correo" type="email" autocomplete="email"><span class="field-error" data-t="e-correo">Escriba un correo válido.</span></div>
+              <div class="row2">
+                <div class="field"><label for="lf-telefono" data-t="l-tel">Teléfono</label><input id="lf-telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel"><span class="field-error" data-t="e-tel">Revise el teléfono.</span></div>
+                <div class="field"><label for="lf-correo" data-t="l-cor">Correo</label><input id="lf-correo" name="correo" type="email" autocomplete="email"><span class="field-error" data-t="e-correo">Escriba un correo válido.</span></div>
+              </div>
               <div class="field"><label for="lf-mensaje" data-t="l-msg">¿En qué podemos ayudar?</label><textarea id="lf-mensaje" name="mensaje"></textarea></div>
               <button class="btn" type="submit"><span class="wa-ic" aria-hidden="true"></span><span data-t="l-b">Enviar por WhatsApp</span></button>
               <p class="form-msg" id="form-msg" role="alert"></p>
