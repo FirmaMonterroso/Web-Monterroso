@@ -512,11 +512,16 @@
   });
 
   var cita = { dia: null, hora: null };
+  function pascuaC(y) { var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mes - 1, dia); }
+  var FER_CITA = ['01-01', '05-01', '06-30', '09-15', '10-20', '11-01', '12-25'], MEDIO_CITA = ['12-24', '12-31'];
+  function mdCita(d) { return ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function feriadoCita(d) { if (FER_CITA.indexOf(mdCita(d)) >= 0) return true; var dif = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - pascuaC(d.getFullYear())) / 864e5); return dif >= -3 && dif <= -1; }
+  function habilCita(d) { return habil(d) && !feriadoCita(d); }
   var HORAS_BASE = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
   function claveDia(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function proximosDias() {
     var res = [], d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
-    while (res.length < 10) { if (habil(d)) res.push(new Date(d)); d.setDate(d.getDate() + 1); }
+    while (res.length < 10) { if (habilCita(d)) res.push(new Date(d)); d.setDate(d.getDate() + 1); }
     return res;
   }
   var ocupadas = {};
@@ -536,7 +541,8 @@
   }
   function horasDe(dia) {
     var k = claveDia(dia);
-    return HORAS_BASE.map(function (h) { return { txt: h, ocupada: !!(ocupadas && ocupadas[k + ' ' + h]) }; });
+    var hs = MEDIO_CITA.indexOf(mdCita(dia)) >= 0 ? HORAS_BASE.filter(function (h) { return h < '12:00'; }) : HORAS_BASE;
+    return hs.map(function (h) { return { txt: h, ocupada: !!(ocupadas && ocupadas[k + ' ' + h]) }; });
   }
   var diaIn = $('cita-dia');
   if (diaIn && W.PortalFecha) {
@@ -552,7 +558,7 @@
       diaIn.min = d0; diaIn.max = d1;
       if (!cita.dia || cita.dia < d0 || cita.dia > d1) cita.dia = d0, cita.hora = null;
       diaIn.value = cita.dia; PortalFecha.repintar(diaIn);
-      var ay = $('cita-dia-ayuda'); if (ay) ay.textContent = en ? 'Monday to Friday, through ' + PortalFecha.largoD(d1) + '.' : 'De lunes a viernes, hasta el ' + PortalFecha.largoD(d1) + '.';
+      var ay = $('cita-dia-ayuda'); if (ay) ay.textContent = en ? 'Monday to Friday, except holidays, through ' + PortalFecha.largoD(d1) + '.' : 'De lunes a viernes, sin feriados, hasta el ' + PortalFecha.largoD(d1) + '.';
       pintarHoras(); return;
     }
     var box = $('cita-dias'); if (!box) return;
