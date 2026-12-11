@@ -54,7 +54,7 @@ window.PortalPerfil = (() => {
     const txt = temaTexto(ev.detail); if (!txt || txt === P.ultTema) return;
     P.ultTema = txt;
     if (!P.fila && !P.sinTabla && !demo() && falta()) return;
-    clearTimeout(P.t); P.t = setTimeout(() => guardar({ tema_color: txt }).catch(e => C.aviso('No se pudo guardar su color: ' + (e.message || e), 'mal', 6000)), 450);
+    clearTimeout(P.t); P.t = setTimeout(() => guardar({ tema_color: txt }).catch(e => C.aviso('No se pudo guardar su color: ' + C.traducir(e).message, 'mal', 6000)), 450);
   });
 
   const nombre = () => (P.fila && P.fila.nombre) || '';
@@ -112,7 +112,7 @@ window.PortalPerfil = (() => {
     if (bq) bq.addEventListener('input', () => { const pal = sinAc(bq.value).split(/\s+/).filter(Boolean); let hay = 0;
       raiz.querySelectorAll('[data-sp-g]').forEach(d => { let n = 0; d.querySelectorAll('[data-sp-q]').forEach(b => { const ok = pal.every(p => b.dataset.spQ.includes(p)); b.hidden = !ok; if (ok) n++; }); d.hidden = !n; d.querySelector('summary small').textContent = n; d.open = pal.length ? n > 0 : d.hasAttribute('data-sp-abierto'); hay += n; });
       nada.hidden = hay > 0; });
-    raiz.querySelector('[data-sp-foto]').addEventListener('change', async e => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (!fl) return; try { st.foto = await leerFoto(fl); er.hidden = true; pintaAv(); } catch (x) { er.textContent = x.message; er.hidden = false; } });
+    raiz.querySelector('[data-sp-foto]').addEventListener('change', async e => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (!fl) return; try { st.foto = await leerFoto(fl); er.hidden = true; pintaAv(); } catch (x) { er.textContent = C.traducir(x).message; er.hidden = false; } });
     raiz.querySelector('[data-sp-inic]').addEventListener('click', () => { st.foto = null; pintaAv(); });
     raiz.querySelector('[name=sp_nombre]').addEventListener('input', () => { if (!st.foto) pintaAv(); });
     return {
@@ -140,7 +140,7 @@ window.PortalPerfil = (() => {
     window.scrollTo(0, 0);
     const fin = () => { if (op && op.alFin) op.alFin(); };
     ok.addEventListener('click', async () => { const d = ctl.datos(); if (!d) return; ok.disabled = true; ok.textContent = 'Guardando…';
-      try { await guardar(d); C.aviso('Listo: su portal quedó a su gusto.', 'ok'); fin(); } catch (x) { const er = raiz.querySelector('[data-sp-error]'); er.textContent = x.message; er.hidden = false; ok.disabled = false; ok.textContent = 'Guardar y entrar'; } });
+      try { await guardar(d); C.aviso('Listo: su portal quedó a su gusto.', 'ok'); fin(); } catch (x) { const er = raiz.querySelector('[data-sp-error]'); er.textContent = C.traducir(x).message; er.hidden = false; ok.disabled = false; ok.textContent = 'Guardar y entrar'; } });
     sal.addEventListener('click', async () => { sal.disabled = true; P.saltado = true; try { await guardar({ tema_color: temaTexto(), bienvenida_lista: true }); } catch (x) { void x; } fin(); });
     raiz.addEventListener('submit', e => { e.preventDefault(); ok.click(); });
   }
@@ -155,7 +155,7 @@ window.PortalPerfil = (() => {
     const raiz = f.querySelector('[data-sp]'), ctl = enlazar(raiz, m), ok = f.querySelector('[data-sp-ok]');
     const be = f.querySelector('[data-sp-empresa]'); if (be) be.addEventListener('click', () => { f.cerrar(); C.escogerEmpresa(); });
     ok.addEventListener('click', async () => { const d = ctl.datos(); if (!d) return; ok.disabled = true;
-      try { await guardar(d); f.cerrar(); C.aviso('Guardado.', 'ok'); C.repintar(); } catch (x) { const er = raiz.querySelector('[data-sp-error]'); er.textContent = x.message; er.hidden = false; } finally { ok.disabled = false; } });
+      try { await guardar(d); f.cerrar(); C.aviso('Guardado.', 'ok'); C.repintar(); } catch (x) { const er = raiz.querySelector('[data-sp-error]'); er.textContent = C.traducir(x).message; er.hidden = false; } finally { ok.disabled = false; } });
     raiz.addEventListener('submit', e => { e.preventDefault(); ok.click(); });
     return f;
   }

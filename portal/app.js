@@ -84,6 +84,7 @@
     const f = hoja(titulo, `<p>${texto}</p>`, `<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Regresa sin hacer nada">Cancelar</button><button type="button" class="m-btn m-btn-primario m-btn-sm" data-si title="${esc(boton)}">${esc(boton)}</button>`);
     f.querySelector('[data-si]').addEventListener('click', async ev => { const b = ev.currentTarget; b.disabled = true; try { const r = await alSi(); if (r !== false) f.cerrar(); } finally { b.disabled = false; } });
   }
+  const SES_FIN = 'Su sesión terminó. Vuelva a entrar con su correo y contraseña.', SIN_PERM = 'Esto no se pudo abrir con su acceso. Salga y vuelva a entrar; si sigue, avise a la firma.';
   const traducir = e => {
     const m = String((e && (e.message || e.error_description)) || e || '');
     if (/invalid login credentials/i.test(m)) return new Error('El correo o la contraseña no son correctos.');
@@ -91,6 +92,10 @@
     if (/password should be at least/i.test(m)) return new Error('La contraseña debe tener por lo menos 8 letras o números.');
     if (/rate limit|too many/i.test(m)) return new Error('Se hicieron muchos intentos seguidos. Espere unos minutos.');
     if (/failed to fetch|networkerror|load failed/i.test(m)) return new Error('No hay conexión con la nube. Revise su internet.');
+    if (/jwt expired|invalid jwt|PGRST30[13]|not authenticated|refresh token/i.test(m + ' ' + String(e && e.code || ''))) return new Error(SES_FIN);
+    if (/permission denied|row-level security/i.test(m)) return new Error(SIN_PERM);
+    const ing = (m.match(/\b(the|for|not|does|could|failed|denied|invalid|column|relation|violates|unexpected|function|table|duplicate|key|null|value|fetch|request|permission|exist|found|unauthorized|error)\b/gi) || []).length;
+    if (ing >= 2 || /\bPGRST\d+\b/.test(m)) return new Error('No se pudo completar en este momento. Intente otra vez; si sigue, avise a la firma.');
     return new Error(m || 'Algo falló. Intente otra vez.');
   };
 
@@ -168,7 +173,7 @@
       if (D.demo) return;
       if (!(window.supabase && window.supabase.createClient)) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = SB_JS; s.integrity = SB_SRI; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => mal(new Error('No se pudo abrir la conexión con la nube. Revise su internet.')); document.head.appendChild(s); });
       D.sb = window.supabase.createClient(URL_SB, LLAVE, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'm1a-portal-auth' } });
-      D.sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(hojaClaveNueva, 50); });
+      D.sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(hojaClaveNueva, 50); if (ev === 'SIGNED_OUT' && D.uid) setTimeout(fueraSesion, 0); });
       const { data } = await D.sb.auth.getSession();
       D.uid = data && data.session ? data.session.user.id : '';
       D.temp = !!(data && data.session && (data.session.user.user_metadata || {}).clave_temporal);
@@ -197,7 +202,7 @@
     },
     async olvide(correo) { const r = await D.sb.auth.resetPasswordForEmail(limpio(correo).toLowerCase(), { redirectTo: location.origin + location.pathname }); if (r.error) throw traducir(r.error); },
     async claveNueva(clave) { if (D.demo) { D.temp = false; return; } const r = await D.sb.auth.updateUser({ password: clave, data: { clave_temporal: false } }); if (r.error) throw traducir(r.error); D.temp = false; },
-    async salir() { if (!D.demo) await D.sb.auth.signOut(); D.uid = ''; },
+    async salir() { D.uid = ''; if (!D.demo) await D.sb.auth.signOut(); },
     async publicado(emp) {
       if (D.demo) { const a = demoAreaDe(emp); return demoDatos().pub.filter(p => p.empresa_id === demoReal(emp) && (!a || !p.area_id || p.area_id === a)); }
       const { data, error } = await D.sb.from('assurance_publicado').select('id, auditoria_id, clase, area_id, datos, publicado').eq('empresa_id', emp);
@@ -248,16 +253,32 @@
   const guardarEnvio = x => { const k = K.env + (D.uid || 'demo') + '.' + S.emp.empresa_id, l = leer(k, []); l.unshift(x); poner(k, l.slice(0, 300)); };
   const borKey = k => K.bor + (S.emp ? S.emp.empresa_id : '') + '.' + k;
 
-  async function cargar(forzar) {
+  function fueraSesion() {
+    if (!S.yo) return;
+    D.uid = ''; S.yo = null; S.emp = null;
+    if (window.PortalCampana) window.PortalCampana.cerrar(false);
+    document.querySelectorAll('#hojas .pa-fondo, .pa-aviso').forEach(x => x.remove());
+    history.replaceState(null, '', location.pathname + location.search);
+    vistaEntrar(SES_FIN);
+  }
+  const AVC = { t: '', en: 0 };
+  async function avisoCarga(er, fondo) {
+    const t = traducir(er).message;
+    if ((t === SES_FIN || t === SIN_PERM) && !D.demo && D.sb) { const { data } = await D.sb.auth.getSession().catch(() => ({})); if (!(data && data.session)) { fueraSesion(); return; } }
+    if (fondo || (t === AVC.t && Date.now() - AVC.en < 4000)) return;
+    AVC.t = t; AVC.en = Date.now(); aviso(t, 'mal', 7000);
+  }
+  async function cargar(forzar, fondo) {
     if (!S.emp) return;
     if (!forzar && Date.now() - S.cargado < 20000) return;
+    if (!D.demo && D.sb) { const { data } = await D.sb.auth.getSession(); if (!(data && data.session)) { fueraSesion(); return; } }
     const e = S.emp.empresa_id;
     const aud = conAud(), sinTabla = er => /does not exist|schema cache|PGRST205|42P01/i.test(String(er && (er.message || er.code) || ''));
-    const docs = S.emp.docs ? D.documentos(e).catch(er => { if (!sinTabla(er)) aviso(traducir(er).message, 'mal', 7000); return []; }) : [];
+    const docs = S.emp.docs ? D.documentos(e).catch(er => { if (!sinTabla(er)) avisoCarga(er, fondo); return []; }) : [];
     const [pub, bz, rc, dc] = await Promise.all([aud ? D.publicado(e) : [], aud ? D.buzon(e) : [], aud ? D.recibos(e) : [], docs]);
     S.pub = pub.filter(veArea); S.buzon = bz; S.recibos = rc; S.docs = dc; S.cargado = Date.now();
-    if (verPagos()) await window.PortalPagos.cargar(e, forzar).catch(er => aviso(traducir(er).message, 'mal', 7000));
-    if (PF()) await window.PortalFirma.cargar(e, forzar).catch(er => aviso(traducir(er).message, 'mal', 7000));
+    if (S.emp && verPagos()) await window.PortalPagos.cargar(e, forzar).catch(er => avisoCarga(er, fondo));
+    if (S.emp && PF()) await window.PortalFirma.cargar(e, forzar).catch(er => avisoCarga(er, fondo));
   }
 
   const estadoEnvio = x => {
@@ -702,7 +723,8 @@
   async function pintar(forzar) {
     if (!S.yo || !S.emp) return;
     const h = location.hash || '#/', m = /^#\/(\w+)(?:\/(.+))?$/.exec(h) || [], ruta = m[1] || '', id = m[2] ? decodeURIComponent(m[2]) : '';
-    try { await cargar(forzar); } catch (e) { aviso(traducir(e).message, 'mal', 7000); }
+    try { await cargar(forzar); } catch (e) { avisoCarga(e); }
+    if (!S.yo || !S.emp) return;
     const y = window.scrollY;
     let cuerpo = '', nav = '#/';
     if (ruta === 'pagos' && verPagos()) { cuerpo = window.PortalPagos.vista(); nav = '#/pagos'; }
@@ -849,7 +871,7 @@
 
   if (window.PortalFirma) window.PortalFirma.iniciar({ esc, nl, pl, limpio, leer, poner, aviso, confirmar, traducir, D, ICO, emp: () => S.emp, docs: () => S.docs, tarjetaDocs: () => tarjetaDocs(), tarjetaPagos: () => verPagos() ? window.PortalPagos.tarjeta() : '', pintar: f => pintar(f) });
   if (window.PortalPerfil) window.PortalPerfil.iniciar({ esc, limpio, aviso, hoja, traducir, D, CFG, app: $app, emp: () => S.emp, yo: () => S.yo, monePortada, escogerEmpresa, repintar: () => { S.marcoDe = ''; pintar(); } });
-  if (window.PortalCampana) window.PortalCampana.iniciar({ esc, leer, poner, aviso, D, emp: () => S.emp, docs: () => S.docs, PF, verPagos, rutaDocs: () => (conAud() || PF()) ? '#/documentos' : '#/', refrescar: () => cargar(true), pintar: f => pintar(f) });
+  if (window.PortalCampana) window.PortalCampana.iniciar({ esc, leer, poner, aviso, D, emp: () => S.emp, docs: () => S.docs, PF, verPagos, rutaDocs: () => (conAud() || PF()) ? '#/documentos' : '#/', refrescar: () => cargar(true, true), pintar: f => pintar(f) });
   if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });
 
   (async () => {

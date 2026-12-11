@@ -227,7 +227,7 @@ window.PortalPagos = (() => {
     const w = window.open('', '_blank'); if (w) w.opener = null;
     b.disabled = true;
     try { const { data, error } = await C.D.sb.storage.from('comun-comprobantes').createSignedUrl(a.archivo, 300); if (error || !data) throw C.traducir(error || new Error('Ese comprobante ya no está en el portal; la firma lo guarda.')); if (w) w.location = data.signedUrl; else window.open(data.signedUrl, '_blank', 'noopener'); }
-    catch (e) { if (w) w.close(); C.aviso(e.message, 'mal', 7000); }
+    catch (e) { if (w) w.close(); C.aviso(C.traducir(e).message, 'mal', 7000); }
     finally { b.disabled = false; }
   }
 

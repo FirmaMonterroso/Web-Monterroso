@@ -223,7 +223,7 @@
       else r = await rpc('comun_cita_pedir', { p_empresa: F.emp, p_inicio: inicio, p_tema: tema });
       C.aviso(`Cita pedida para el ${fLarga(F.cita.dia)} a las ${F.cita.hora}. La firma se la confirma.`, 'ok', 6000);
       F.cita = { dia: '', hora: '' }; F.ocupLeido = 0; await C.pintar(true);
-    } catch (x) { mal(x.message); if (/ocup/i.test(x.message)) { F.ocupLeido = 0; leerOcup(); } } finally { b.disabled = false; }
+    } catch (x) { mal(C.traducir(x).message); if (/ocup/i.test(x.message)) { F.ocupLeido = 0; leerOcup(); } } finally { b.disabled = false; }
   }
   function cancelarCita(id) {
     const c = F.citas.find(x => String(x.id) === String(id)); if (!c) return;
@@ -232,7 +232,7 @@
         if (demo()) { const x = dLeer(), y = x.citas.find(z => String(z.id) === String(id)); if (y) y.estado = 'cancelada'; dPoner(x); }
         else await rpc('comun_cita_cancelar', { p_id: id });
         C.aviso('Cita cancelada.', 'ok'); F.ocupLeido = 0; if (window.PortalCampana) window.PortalCampana.marcar(['cita:' + id + ':no']); await C.pintar(true);
-      } catch (x) { C.aviso(x.message, 'mal', 7000); return false; }
+      } catch (x) { C.aviso(C.traducir(x).message, 'mal', 7000); return false; }
     });
   }
 
@@ -263,7 +263,7 @@
       if (demo()) { const x = dLeer(); id = 'dm' + Date.now().toString(36); const yo = C.emp(); x.msj.push({ id, de: 'cliente', nombre: yo.nombre || 'Usted', texto: txt, creado: new Date().toISOString(), leido: null }); dPoner(x); F.msj = x.msj; }
       else { const r = await rpc('comun_mensaje_mandar', { p_empresa: F.emp, p_texto: txt }); id = r.id; F.cargado = 0; await cargar(F.emp, true); }
       ta.value = ''; ta.removeAttribute('aria-invalid'); C.poner(DK + 'b.' + F.emp, ''); repintarHilo([id]); ta.focus({ preventScroll: true });
-    } catch (x) { C.aviso(x.message, 'mal', 7000); } finally { b.disabled = false; }
+    } catch (x) { C.aviso(C.traducir(x).message, 'mal', 7000); } finally { b.disabled = false; }
   }
   async function refrescarMsj() {
     if (!F.verMsj || document.hidden || !/^#\/mensajes/.test(location.hash)) return;
