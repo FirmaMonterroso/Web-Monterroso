@@ -263,16 +263,15 @@
 
   function quitarCarga() {
     var c = $('carga');
-    if (!R.classList.contains('cargando')) return;
-    try { sessionStorage.setItem('fm-carga', '1'); } catch (e) {}
+    if (!R.classList.contains('cargando') || c.classList.contains('fuera')) return;
     c.classList.add('fuera');
-    setTimeout(function () { R.classList.remove('cargando'); c.classList.remove('fuera'); }, QUIETO ? 10 : 460);
+    setTimeout(function () { R.classList.remove('cargando'); c.classList.remove('fuera'); }, QUIETO ? 10 : 620);
   }
   if (R.classList.contains('cargando')) {
     var inicio = Date.now();
-    var listo = function () { setTimeout(quitarCarga, Math.max(0, (QUIETO ? 300 : 1100) - (Date.now() - inicio))); };
+    var listo = function () { setTimeout(quitarCarga, Math.max(0, (QUIETO ? 400 : 1700) - (Date.now() - inicio))); };
     if (D.readyState === 'complete') listo(); else W.addEventListener('load', listo);
-    setTimeout(quitarCarga, 2600);
+    setTimeout(quitarCarga, 3200);
   }
 
   $('year').textContent = new Date().getFullYear();
@@ -664,7 +663,7 @@
       return;
     }
     G.set('[data-anim], .reveal', { opacity: 1 });
-    var tl = G.timeline({ defaults: { ease: 'power3.out' }, delay: R.classList.contains('cargando') ? .9 : 0 });
+    var tl = G.timeline({ defaults: { ease: 'power3.out' }, delay: R.classList.contains('cargando') ? 1.5 : 0 });
     tl.from('.hero .eyebrow', { opacity: 0, y: 16, duration: .5 })
       .from('.hero .hero-logo', { opacity: 0, y: 26, scale: .94, duration: .9, ease: 'expo.out' }, '-=0.2')
       .from('.hero h1', { opacity: 0, y: 22, duration: .7 }, '-=0.5')
