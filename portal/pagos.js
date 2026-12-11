@@ -265,5 +265,25 @@ window.PortalPagos = (() => {
     if (!raiz.querySelector('.pp-cab')) cerrarGuia();
   }
 
-  return { iniciar: ctx => { C = ctx; }, cargar, vista, tarjeta, banda, enlazar, cerrarGuia, hay: () => vivos().length > 0 };
+  function campana() {
+    const L = [], ahora = Date.now();
+    P.avisos.forEach(a => {
+      const x = P.planes.find(p => p.id === a.suscripcion_id), t = Date.parse(a.creado || '') || Date.parse(String(a.fecha) + 'T12:00:00') || 0;
+      if (!t || ahora - t > 45 * 864e5) return;
+      const de = `${Q(a.monto)} del ${fecha(a.fecha)}${a.banco ? ' · ' + a.banco : ''}`;
+      if (a.estado === 'confirmado' || a.estado === 'corregido') L.push({ id: 'pago:' + a.id + ':ok', ic: 'pago', tono: 'ok', tit: 'La firma confirmó su pago', det: de, sub: x ? prod(x) : '', t, ir: '#/pagos', ver: 'Mi plan y pagos' });
+      else if (a.estado === 'revisar_con_cliente') L.push({ id: 'pago:' + a.id + ':rev', ic: 'revisar', tono: 'mal', tit: 'Revisemos su pago', det: a.motivo || 'La firma necesita revisarlo con usted.', sub: de, t, ir: '#/pagos', ver: 'Mi plan y pagos' });
+    });
+    vivos().forEach(x => {
+      const n = nivelBanda(x); if (!n) return;
+      const ph = x.pagado_hasta, d = ph ? diasA(ph) : null;
+      L.push({ id: 'plan:' + x.id + ':' + n + ':' + (ph || ''), ic: 'plan', tono: n === 'mal' ? 'mal' : 'medio',
+        tit: n === 'suave' ? `Su plan vence ${d === 0 ? 'hoy' : d === 1 ? 'mañana' : 'en ' + d + ' días'}` : n === 'amb' ? 'Su plan está en días de gracia' : 'Su plan venció',
+        det: prod(x) + (x.plan_nombre ? ' · ' + x.plan_nombre : ''),
+        sub: n === 'amb' ? (x.gracia_hasta ? 'Tiene hasta el ' + fecha(x.gracia_hasta) + '; todo le sigue funcionando' : 'Todo le sigue funcionando') : n === 'mal' ? 'Registre su pago para ponerse al día; sus datos no se pierden' : 'Pagado hasta el ' + fecha(ph),
+        t: ahora, ir: '#/pagos', ver: 'Mi plan y pagos' });
+    });
+    return L;
+  }
+  return { iniciar: ctx => { C = ctx; }, cargar, vista, tarjeta, banda, enlazar, cerrarGuia, campana, hay: () => vivos().length > 0 };
 })();

@@ -231,7 +231,7 @@
       try {
         if (demo()) { const x = dLeer(), y = x.citas.find(z => String(z.id) === String(id)); if (y) y.estado = 'cancelada'; dPoner(x); }
         else await rpc('comun_cita_cancelar', { p_id: id });
-        C.aviso('Cita cancelada.', 'ok'); F.ocupLeido = 0; await C.pintar(true);
+        C.aviso('Cita cancelada.', 'ok'); F.ocupLeido = 0; if (window.PortalCampana) window.PortalCampana.marcar(['cita:' + id + ':no']); await C.pintar(true);
       } catch (x) { C.aviso(x.message, 'mal', 7000); return false; }
     });
   }
@@ -315,5 +315,16 @@
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescarMsj(); });
 
-  window.PortalFirma = { iniciar: ctx => { C = ctx; Object.assign(C.ICO, ICO); }, cargar, inicio, tarjetas, vista, enlazar, nav, TIT, sinLeer };
+  function campana() {
+    const L = [], ahora = Date.now();
+    F.msj.forEach(m => { if (m.de !== 'firma') return; const t = Date.parse(m.creado || ''); if (!t || ahora - t > 15 * 864e5) return; L.push({ id: 'msj:' + m.id, ic: 'msj', tono: 'info', tit: 'La firma le escribió', det: String(m.texto || '').replace(/\s+/g, ' ').slice(0, 120), t, ir: '#/mensajes', ver: 'Mensajes', leido: !!m.leido }); });
+    F.citas.forEach(c => {
+      const ti = Date.parse(c.inicio), cu = `${may(fLarga(diaGT(c.inicio)))} a las ${horaGT(c.inicio)}`, t = Date.parse(c.cambio || '') || 0;
+      if (c.estado === 'confirmada' && ti > ahora) L.push({ id: 'cita:' + c.id + ':ok', ic: 'cita', tono: 'ok', tit: 'La firma confirmó su cita', det: cu, sub: c.tema || '', t, ir: '#/citas', ver: 'Citas' });
+      else if (c.estado === 'cancelada' && ti > ahora - 864e5) L.push({ id: 'cita:' + c.id + ':no', ic: 'citaNo', tono: 'mal', tit: 'Su cita quedó cancelada', det: cu, sub: 'Puede pedir otra en Citas', t, ir: '#/citas', ver: 'Citas' });
+    });
+    F.cal.forEach(x => { if (x.estado !== 'pendiente') return; const d = diasA(x.fecha); if (d < 0 || d > 3) return; L.push({ id: 'vence:' + x.clave, ic: 'vence', tono: d <= 1 ? 'mal' : 'medio', tit: d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`, det: x.titulo, sub: may(fLarga(x.fecha)), t: ahora, ir: '#/vencimientos', ver: 'Vencimientos' }); });
+    return L;
+  }
+  window.PortalFirma = { iniciar: ctx => { C = ctx; Object.assign(C.ICO, ICO); }, cargar, inicio, tarjetas, vista, enlazar, nav, TIT, sinLeer, campana };
 })();

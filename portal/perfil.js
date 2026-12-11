@@ -160,5 +160,20 @@ window.PortalPerfil = (() => {
     return f;
   }
 
-  return { iniciar: ctx => { C = ctx; }, cargar, falta, guardar, bienvenida, hoja, avatar, nombre, temaTexto };
+  const sinCol = er => /avisos_vistos|PGRST204|42703|schema cache|column/i.test(String(er && (er.message || er.code) || ''));
+  const vistos = emp => { const v = P.fila && P.fila.avisos_vistos; return v && Array.isArray(v[emp]) ? v[emp] : []; };
+  async function guardarVistos(emp, arr) {
+    if (demo() || P.sinVistos || !P.fila || !('avisos_vistos' in P.fila) || !C.D.uid) return;
+    const v = Object.assign({}, P.fila.avisos_vistos || {}, { [emp]: arr });
+    const r = await C.D.sb.from('comun_perfil').update({ avisos_vistos: v }).eq('usuario_id', C.D.uid);
+    if (r.error) { if (sinCol(r.error)) P.sinVistos = true; return; }
+    P.fila.avisos_vistos = v;
+  }
+  async function releerVistos() {
+    if (demo() || P.sinVistos || !P.fila || !('avisos_vistos' in P.fila) || !C.D.uid) return;
+    const r = await C.D.sb.from('comun_perfil').select('avisos_vistos').eq('usuario_id', C.D.uid).maybeSingle();
+    if (r.error) { if (sinCol(r.error)) P.sinVistos = true; return; }
+    if (r.data && r.data.avisos_vistos) P.fila.avisos_vistos = r.data.avisos_vistos;
+  }
+  return { iniciar: ctx => { C = ctx; }, cargar, falta, guardar, bienvenida, hoja, avatar, nombre, temaTexto, vistos, guardarVistos, releerVistos };
 })();

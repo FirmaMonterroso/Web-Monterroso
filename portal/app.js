@@ -291,7 +291,7 @@
       </nav>
       <header class="erp-barra-mes" id="barraMes" data-enc="1" data-aud=""><button type="button" id="bmMenu" class="erp-bm-menu" data-menu aria-expanded="false" title="Abre el menú" aria-label="Abrir el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="aud-bm" role="group"><span class="erp-bm-etq">Empresa</span><span class="aud-bm-elegir"><span>${esc(m.empresa)}</span></span></div>
-        <div class="erp-bm-donde" id="bmDonde"><span>Portal del cliente</span><i>›</i><b>${esc(tit)}</b></div></header>
+        <div class="erp-bm-donde" id="bmDonde"><span>Portal del cliente</span><i>›</i><b>${esc(tit)}</b></div>${window.PortalCampana ? window.PortalCampana.boton() : ''}</header>
       <main id="contenido" class="m-contenido"><div class="aud-vista">
         <div class="m-encabezado-pantalla"><div><span class="m-etiqueta">${esc(aud ? CFG.auditoria || 'M ONE Assurance' : 'Portal de la firma')}</span><span class="erp-enc-tit" role="heading" aria-level="1"><b>${esc(tit)}</b><button type="button" class="erp-recargar" data-recargar title="Trae lo último que publicó la firma" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></span></div></div>
         <div class="aud-app aud-in pa-cuerpo">${D.demo ? cinta('Esto es una demostración con datos de ejemplo: lo que llene y envíe se queda en este equipo.') : ''}${cuerpo}</div>
@@ -732,6 +732,7 @@
     enlazarForm();
     if (window.PortalPagos) window.PortalPagos.enlazar(document.getElementById('contenido'));
     if (window.PortalFirma) window.PortalFirma.enlazar(PF() ? document.getElementById('contenido') : null);
+    if (window.PortalCampana) window.PortalCampana.actualizar();
     const dq = document.getElementById('docQ'); if (dq) dq.addEventListener('input', () => { S.docQ = dq.value; filtrarDocs(); });
     if (S.ultRuta === h) window.scrollTo(0, y); else window.scrollTo(0, 0);
     S.ultRuta = h;
@@ -848,6 +849,7 @@
 
   if (window.PortalFirma) window.PortalFirma.iniciar({ esc, nl, pl, limpio, leer, poner, aviso, confirmar, traducir, D, ICO, emp: () => S.emp, docs: () => S.docs, tarjetaDocs: () => tarjetaDocs(), tarjetaPagos: () => verPagos() ? window.PortalPagos.tarjeta() : '', pintar: f => pintar(f) });
   if (window.PortalPerfil) window.PortalPerfil.iniciar({ esc, limpio, aviso, hoja, traducir, D, CFG, app: $app, emp: () => S.emp, yo: () => S.yo, monePortada, escogerEmpresa, repintar: () => { S.marcoDe = ''; pintar(); } });
+  if (window.PortalCampana) window.PortalCampana.iniciar({ esc, leer, poner, aviso, D, emp: () => S.emp, docs: () => S.docs, PF, verPagos, rutaDocs: () => (conAud() || PF()) ? '#/documentos' : '#/', refrescar: () => cargar(true), pintar: f => pintar(f) });
   if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });
 
   (async () => {
