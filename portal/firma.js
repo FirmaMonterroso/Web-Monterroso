@@ -1,6 +1,6 @@
 (() => {
   let C = null;
-  const F = { emp: '', cal: [], citas: [], msj: [], falta: {}, ocup: {}, ocupLeido: 0, mes: '', dia: '', cita: { dia: '', hora: '' }, cargado: 0, t: null, verMsj: false, mesL: [], fal: [], mesAb: '' };
+  const F = { emp: '', cal: [], citas: [], msj: [], falta: {}, ocup: {}, ocupLeido: 0, mes: '', dia: '', cita: { dia: '', hora: '' }, cargado: 0, t: null, verMsj: false, mesL: [], fal: [], mesAb: '', imp: [], impA: 0 };
   const HORAS = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -16,7 +16,13 @@
     der: '<path d="m9 6 6 6-6 6"/>',
     mes: '<rect x="4.5" y="4" width="15" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="m8.5 13 2.3 2.3 4.7-4.8"/>',
     subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
-    listo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+    listo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    imp: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+    reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
+    raya: '<path d="M7 12h10"/>',
+    punto: '<circle cx="12" cy="12" r="3.2"/>',
+    alerta: '<path d="M12 7.5v6"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>',
+    ojo: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
   };
   const sv = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
   const esc = s => C.esc(s);
@@ -66,23 +72,24 @@
       ]
     };
   }
-  const dLeer = () => { let x = C.leer(DK + F.emp, null); if (!x || !Array.isArray(x.cal)) { x = semilla(); C.poner(DK + F.emp, x); } if (!Array.isArray(x.mesL)) { Object.assign(x, semillaMes()); C.poner(DK + F.emp, x); } return x; };
+  const dLeer = () => { let x = C.leer(DK + F.emp, null); if (!x || !Array.isArray(x.cal)) { x = semilla(); C.poner(DK + F.emp, x); } if (!Array.isArray(x.mesL)) { Object.assign(x, semillaMes()); C.poner(DK + F.emp, x); } if (!Array.isArray(x.imp)) { x.imp = semillaImp(); C.poner(DK + F.emp, x); } return x; };
   const dPoner = x => C.poner(DK + F.emp, x);
 
   async function uno(k, fn) { try { const v = await fn(); F.falta[k] = false; return v; } catch (er) { if (sinTabla(er)) { F.falta[k] = true; return []; } throw er; } }
   async function cargar(emp, forzar) {
     if (emp !== F.emp) { F.emp = emp; F.cargado = 0; F.mes = ''; F.dia = ''; F.cita = { dia: '', hora: '' }; F.ocup = {}; F.ocupLeido = 0; }
     if (!forzar && Date.now() - F.cargado < 20000) return;
-    if (demo()) { const x = dLeer(); F.cal = x.cal; F.citas = x.citas; F.msj = x.msj; F.mesL = x.mesL || []; F.fal = x.fal || []; F.cargado = Date.now(); return; }
+    if (demo()) { const x = dLeer(); F.cal = x.cal; F.citas = x.citas; F.msj = x.msj; F.mesL = x.mesL || []; F.fal = x.fal || []; F.imp = x.imp || []; F.cargado = Date.now(); return; }
     const sb = C.D.sb, desde = masDias(hoy(), -120);
-    const [cal, citas, msj, mesL, fal] = await Promise.all([
+    const [cal, citas, msj, mesL, fal, imp] = await Promise.all([
       uno('cal', async () => { const { data, error } = await sb.from('comun_calendario').select('clave, fecha, titulo, periodo, estado, detalle').eq('empresa_id', emp).gte('fecha', desde).order('fecha').limit(400); if (error) throw error; return data || []; }),
       uno('cit', async () => { const { data, error } = await sb.rpc('comun_citas_mias', { p_empresa: emp }); if (error) throw error; return data || []; }),
       uno('msj', async () => { const { data, error } = await sb.from('comun_mensajes').select('id, de, nombre, texto, creado, leido').eq('empresa_id', emp).order('creado', { ascending: false }).limit(200); if (error) throw error; return (data || []).reverse(); }),
       uno('mes', async () => { const { data, error } = await sb.from('comun_mes_cliente').select('periodo, etapas, actualizado').eq('empresa_id', emp).order('periodo', { ascending: false }).limit(3); if (error) throw error; return data || []; }),
-      uno('fal', async () => { const { data, error } = await sb.from('comun_mes_falta').select('id, periodo, tipo, texto, creado, mandado_en, mandado_nota, archivo_nombre, recibido_en').eq('empresa_id', emp).gte('periodo', perMas(hoy().slice(0, 7), -4)).order('creado').limit(200); if (error) throw error; return data || []; })
+      uno('fal', async () => { const { data, error } = await sb.from('comun_mes_falta').select('id, periodo, tipo, texto, creado, mandado_en, mandado_nota, archivo_nombre, recibido_en').eq('empresa_id', emp).gte('periodo', perMas(hoy().slice(0, 7), -4)).order('creado').limit(200); if (error) throw error; return data || []; }),
+      uno('imp', async () => { const { data, error } = await sb.from('comun_impuestos').select('clave, anio, periodo, impuesto, orden, estado, monto, formulario, presentado, pagado, vence, docs').eq('empresa_id', emp).gte('anio', new Date().getFullYear() - 1).order('periodo').limit(1000); if (error) throw error; return data || []; })
     ]);
-    F.cal = cal; F.citas = citas; F.msj = msj; F.mesL = mesL; F.fal = fal; F.cargado = Date.now();
+    F.cal = cal; F.citas = citas; F.msj = msj; F.mesL = mesL; F.fal = fal; F.imp = imp; F.cargado = Date.now();
   }
 
   const sinLeer = () => F.msj.filter(m => m.de === 'firma' && !m.leido).length;
@@ -93,9 +100,9 @@
 
   function nav() {
     const n = sinLeer();
-    return [...(mesSinTabla() ? [] : [['#/mes', 'mes', 'Su mes', falPend().length]]), ['#/vencimientos', 'vence', 'Vencimientos', 0], ['#/citas', 'citas', 'Citas', 0], ['#/mensajes', 'mensajes', 'Mensajes', n]];
+    return [...(mesSinTabla() ? [] : [['#/mes', 'mes', 'Su mes', falPend().length]]), ...(impSinTabla() ? [] : [['#/impuestos', 'imp', 'Sus impuestos', impVencidos().length]]), ['#/vencimientos', 'vence', 'Vencimientos', 0], ['#/citas', 'citas', 'Citas', 0], ['#/mensajes', 'mensajes', 'Mensajes', n]];
   }
-  const TIT = { '#/vencimientos': 'Calendario de vencimientos', '#/citas': 'Citas con la firma', '#/mensajes': 'Mensajes con la firma', '#/mes': 'Su mes' };
+  const TIT = { '#/vencimientos': 'Calendario de vencimientos', '#/citas': 'Citas con la firma', '#/mensajes': 'Mensajes con la firma', '#/mes': 'Su mes', '#/impuestos': 'Sus impuestos' };
 
   function estadoV(x) {
     if (x.estado === 'pagado') return ['Pagado', 'ok', 'La firma lo presentó y quedó pagado'];
@@ -197,7 +204,7 @@
       <p class="m-texto-suave pf-chat-pie">Enter baja de línea; Ctrl + Enter lo manda.</p></section>`;
   }
 
-  function vista(ruta) { return ruta === 'mes' ? vistaMes() : ruta === 'vencimientos' ? vistaCal() : ruta === 'citas' ? vistaCitas() : vistaMsj(); }
+  function vista(ruta) { return ruta === 'impuestos' ? vistaImp() : ruta === 'mes' ? vistaMes() : ruta === 'vencimientos' ? vistaCal() : ruta === 'citas' ? vistaCitas() : vistaMsj(); }
 
   async function leerOcup() {
     const dias = proximosDias();
@@ -283,6 +290,7 @@
     clearInterval(F.t); F.t = null; F.verMsj = false;
     if (!raiz) return;
     navMes();
+    enlazarImp(raiz);
     raiz.querySelectorAll('[data-pf-mande]').forEach(b => b.addEventListener('click', () => hojaMande(b.dataset.pfMande)));
     raiz.querySelectorAll('[data-pf-per]').forEach(x => x.addEventListener('toggle', () => { if (x.open) F.mesAb = x.dataset.pfPer; }));
     const cal = raiz.querySelector('[data-pf-cal]');
@@ -431,6 +439,92 @@
         F.cargado = 0; await C.pintar(true);
       } catch (e) { C.aviso(C.traducir(e).message, 'mal', 8000); }
       finally { b.disabled = false; }
+    });
+  }
+  const IMP_EST = { pagado: ['Pagado', 'ok', 'La firma lo presentó y quedó pagado'], presentado: ['Presentado', 'ok', 'La firma ya lo presentó'], proceso: ['En proceso', 'medio', 'La firma lo está preparando para presentarlo'], sinmov: ['Sin movimiento', 'nada', 'Se presentó sin movimiento'], pendiente: ['Pendiente', '', 'Todavía no se presenta'], vencido: ['Vencido', 'mal', 'Pasó la fecha y todavía no se marca como presentado'] };
+  const IMP_DOC = { decl: 'Declaración', boleta: 'Boleta', pago: 'Boleta de pago' }, IMP_DOC_IGSS = { decl: 'Planilla', boleta: 'Recibo' };
+  const impSinTabla = () => !!F.falta.imp;
+  const qImp = n => 'Q ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const estImp = x => x.estado === 'pendiente' && x.vence && x.vence < hoy() ? 'vencido' : IMP_EST[x.estado] ? x.estado : 'pendiente';
+  const impVencidos = () => F.imp.filter(x => estImp(x) === 'vencido');
+  const impAnios = () => { const a = new Date().getFullYear(); return [a, a - 1].filter(y => y === a || F.imp.some(x => Number(x.anio) === y)); };
+  const PESO_IMP = { vencido: 6, pendiente: 5, proceso: 4, presentado: 2, pagado: 1, sinmov: 0 };
+  function semillaImp() {
+    const h = new Date(), a = h.getFullYear(), mh = h.getMonth() + 1, L = [], d = (y, m, k) => y + '-' + pad(m) + '-' + pad(k);
+    const sig = (y, m) => m === 12 ? [y + 1, 1] : [y, m + 1];
+    for (const y of [a - 1, a]) for (let m = 1; m <= (y === a ? mh : 12); m++) {
+      const [vy, vm] = sig(y, m), venc = d(vy, vm, 28), per = y + '-' + pad(m), viejo = y < a || m < mh - 1, previo = y === a && m === mh - 1;
+      const pone = (imp, orden, est, monto, docs) => L.push({ clave: imp + '|' + per, anio: y, periodo: per, impuesto: imp, orden, estado: est, monto: est === 'pagado' || est === 'presentado' ? monto : null, formulario: est === 'pagado' || est === 'presentado' ? String(1300000000 + y * 13 + m * 7 + orden) : null, presentado: est === 'pagado' || est === 'presentado' || est === 'sinmov' ? d(vy, vm, 18) : null, pagado: est === 'pagado' ? d(vy, vm, 20) : null, vence: venc, docs: est === 'pendiente' ? [] : docs });
+      pone('IVA', 0, viejo ? 'pagado' : previo ? 'proceso' : 'pendiente', 1180 + ((m * 137) % 900), [{ k: 'decl', nombre: '1 Declaracion IVA.pdf' }, { k: 'boleta', nombre: '1 Boleta IVA.pdf' }]);
+      if (m % 3 === 0) { pone('ISO', 1, viejo ? 'pagado' : 'pendiente', 2450, [{ k: 'decl', nombre: '2 Declaracion ISO.pdf' }, { k: 'boleta', nombre: '2 Boleta ISO.pdf' }]); pone('ISR', 2, viejo ? 'presentado' : 'pendiente', 0, [{ k: 'decl', nombre: '3 Declaracion ISR.pdf' }]); }
+      pone('Retenciones de IVA', 4, viejo ? (m % 4 === 0 ? 'sinmov' : 'pagado') : 'pendiente', 310 + m * 12, [{ k: 'decl', nombre: '5 Declaracion RetIVA.pdf' }, { k: 'boleta', nombre: '5 Boleta RetIVA.pdf' }]);
+      pone('IGSS', 40, viejo ? 'pagado' : 'pendiente', 3260.5, [{ k: 'decl', nombre: 'Planilla IGSS.pdf' }, { k: 'boleta', nombre: 'Recibo IGSS.pdf' }]);
+    }
+    const ig = L.find(x => x.impuesto === 'IGSS' && x.periodo === (mh === 1 ? (a - 1) + '-12' : a + '-' + pad(mh - 1))); if (ig) ig.vence = masDias(hoy(), -3);
+    return L;
+  }
+  function filasImp(anio) {
+    const L = F.imp.filter(x => Number(x.anio) === anio), por = new Map();
+    L.forEach(x => { const k = x.impuesto; if (!por.has(k)) por.set(k, { nom: k, orden: Number(x.orden) || 0, m: {} }); const f = por.get(k); f.orden = Math.min(f.orden, Number(x.orden) || 0); const mm = Number(String(x.periodo).slice(5, 7)); (f.m[mm] = f.m[mm] || []).push(x); });
+    return [...por.values()].sort((a, b) => a.orden - b.orden || a.nom.localeCompare(b.nom));
+  }
+  const estCelda = l => l.map(estImp).sort((a, b) => PESO_IMP[b] - PESO_IMP[a])[0];
+  const ICO_EST = { pagado: 'listo', presentado: 'listo', proceso: 'reloj', sinmov: 'raya', pendiente: 'punto', vencido: 'alerta' };
+  function cuadroImp(anio) {
+    const R = filasImp(anio), hasta = anio === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
+    if (!R.length) return `<p class="m-texto-suave">La firma todavía no ha publicado los impuestos de ${anio}.</p>`;
+    const T = F.imp.filter(x => Number(x.anio) === anio), cuenta = k => T.filter(x => estImp(x) === k).length;
+    const ley = ['pagado', 'presentado', 'proceso', 'pendiente', 'vencido', 'sinmov'].filter(k => cuenta(k)).map(k => `<span class="pf-ic-ley" data-est="${k}"><span class="pf-ic-ico" aria-hidden="true">${sv(ICO_EST[k])}</span>${IMP_EST[k][0]} · ${cuenta(k)}</span>`).join('');
+    const cab = `<div class="pf-ic-f pf-ic-cab" aria-hidden="true"><span class="pf-ic-n">Impuesto</span><span class="pf-ic-ms">${MESES.map(m => `<span>${may(m.slice(0, 3))}</span>`).join('')}</span></div>`;
+    const fila = r => `<div class="pf-ic-f" role="group" aria-label="${esc(r.nom)} de ${anio}"><span class="pf-ic-n">${esc(r.nom)}</span><span class="pf-ic-ms">${MESES.map((mn, i) => {
+      const m = i + 1, l = r.m[m] || [], et = `<small class="pf-ic-mes">${may(mn.slice(0, 3))}</small>`;
+      if (!l.length) return `<span class="pf-ic-c vacio" title="${m > hasta ? 'Todavía no llega ' + mn : 'No lleva ' + esc(r.nom) + ' en ' + mn}">${et}<span class="pf-ic-ico" aria-hidden="true"></span></span>`;
+      const e = estCelda(l), s = IMP_EST[e];
+      return `<button type="button" class="pf-ic-c" data-est="${e}" data-pf-impc="${anio}|${m}|${esc(r.nom)}" aria-label="${esc(r.nom)}, ${mn} de ${anio}: ${s[0]}" title="${esc(r.nom)} de ${mn}: ${s[0]}. Toque para ver el monto, el formulario y los documentos">${et}<span class="pf-ic-ico" aria-hidden="true">${sv(ICO_EST[e])}</span><small class="pf-ic-et">${s[0]}</small></button>`;
+    }).join('')}</span></div>`;
+    return `<div class="pf-ic-leys">${ley}</div><div class="pf-ic">${cab}${R.map(fila).join('')}</div>`;
+  }
+  function vistaImp() {
+    const cab = `<section class="aud-card pa-tarjeta"><h2>Sus impuestos</h2><p class="m-texto-suave">Cada impuesto con sus meses: lo pagado, lo presentado y lo que falta. Toque un mes para ver el monto a pagar, el número de formulario, las fechas y abrir la declaración o la boleta.</p></section>`;
+    if (impSinTabla()) return cab + falta('Esta parte se está terminando de conectar. Mientras tanto, sus vencimientos están en el calendario.');
+    const A = impAnios(), anio = A.includes(F.impA) ? F.impA : A[0];
+    const sel = A.length > 1 ? `<div class="pa-btns pa-dcs-fil pf-ic-anios" role="group" aria-label="Año">${A.map(y => `<button type="button" class="pa-dcs-c" data-pf-impa="${y}" aria-pressed="${y === anio}" title="Muestra los impuestos de ${y}">${y}</button>`).join('')}</div>` : '';
+    return cab + `<section class="aud-card pa-tarjeta pf-imps" data-pf-imps>${sel}<div data-pf-impz>${cuadroImp(anio)}</div></section>`;
+  }
+  function fechaImp(f) { const d = dd(f); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; }
+  function hojaImp(anio, m, nom) {
+    const l = F.imp.filter(x => Number(x.anio) === anio && Number(String(x.periodo).slice(5, 7)) === m && x.impuesto === nom); if (!l.length || !C.hoja) return;
+    const igss = /igss/i.test(nom), bloque = x => {
+      const e = estImp(x), s = IMP_EST[e], dl = igss ? IMP_DOC_IGSS : IMP_DOC, docs = Array.isArray(x.docs) ? x.docs : [];
+      const dato = (t, v) => v ? `<div class="pf-id-d"><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
+      const monto = x.monto == null ? '' : Number(x.monto) > 0 ? qImp(x.monto) : 'Sin pago (Q 0.00)';
+      return `<div class="pf-id"><p class="pf-id-est"><span class="aud-chip ${s[1]}" data-est="${e}">${s[0]}</span><small>${esc(s[2])}</small></p>
+        <dl class="pf-id-l">${dato('Monto a pagar', monto)}${dato('Formulario', x.formulario)}${dato('Presentado el', x.presentado && fechaImp(x.presentado))}${dato('Pagado el', x.pagado && fechaImp(x.pagado))}${e === 'pendiente' || e === 'vencido' || e === 'proceso' ? dato(e === 'vencido' ? 'Venció el' : 'Vence el', x.vence && fechaImp(x.vence)) : ''}</dl>
+        ${x.monto != null && Number(x.monto) > 0 ? '<p class="m-texto-suave pf-id-nota">El monto ya tiene restadas las retenciones.</p>' : ''}
+        ${docs.length ? `<div class="pa-btns pf-id-docs">${docs.map(z => { const base = String(z.k).replace(/\d+$/, ''), n = String(z.k).slice(base.length); const t = (dl[base] || 'Documento') + (n ? ' ' + n : ''); return `<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-pf-impdoc="${esc(z.archivo || '')}" data-nombre="${esc(z.nombre || '')}" title="Abre «${esc(z.nombre || t)}»">${sv('ojo')}<span>Ver ${esc(t.toLowerCase())}</span></button>`; }).join('')}</div>` : e === 'pendiente' || e === 'vencido' ? '' : '<p class="m-texto-suave">La firma todavía no ha subido la declaración ni la boleta.</p>'}</div>`;
+    };
+    const f = C.hoja(`${nom} · ${may(MESES[m - 1])} ${anio}`, l.map(bloque).join(''), '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Regresa al cuadro">Cerrar</button>');
+    f.querySelectorAll('[data-pf-impdoc]').forEach(b => b.addEventListener('click', () => abrirImpDoc(b)));
+  }
+  async function abrirImpDoc(b) {
+    if (demo()) { C.aviso('En la demostración no hay archivo que abrir.', '', 3500); return; }
+    const ruta = b.dataset.pfImpdoc; if (!ruta) return;
+    const v = window.open('', '_blank'); if (v) v.opener = null;
+    b.disabled = true;
+    try {
+      const { data, error } = await C.D.sb.storage.from('comun-impuestos').createSignedUrl(ruta, 300);
+      if (error || !data) throw C.traducir(error || new Error('No se encontró el archivo.'));
+      if (v) v.location = data.signedUrl; else window.open(data.signedUrl, '_blank', 'noopener');
+    } catch (e) { if (v) v.close(); C.aviso(C.traducir(e).message, 'mal', 7000); }
+    finally { b.disabled = false; }
+  }
+  function enlazarImp(raiz) {
+    const z = raiz.querySelector('[data-pf-imps]'); if (!z) return;
+    z.addEventListener('click', e => {
+      const a = e.target.closest('[data-pf-impa]');
+      if (a) { F.impA = Number(a.dataset.pfImpa); const y = window.scrollY; z.querySelectorAll('[data-pf-impa]').forEach(x => x.setAttribute('aria-pressed', String(x === a))); const c = z.querySelector('[data-pf-impz]'); c.style.minHeight = c.offsetHeight + 'px'; c.innerHTML = cuadroImp(F.impA); requestAnimationFrame(() => { c.style.minHeight = ''; }); window.scrollTo(0, y); return; }
+      const c = e.target.closest('[data-pf-impc]'); if (!c) return;
+      const [y, m, ...n] = c.dataset.pfImpc.split('|'); hojaImp(Number(y), Number(m), n.join('|'));
     });
   }
   window.PortalFirma = { iniciar: ctx => { C = ctx; Object.assign(C.ICO, ICO); }, cargar, inicio, tarjetas, vista, enlazar, nav, TIT, sinLeer, campana };
