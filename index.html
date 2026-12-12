@@ -30,7 +30,7 @@
 </script>
 <link rel="preload" href="/fuentes/ibm-plex-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fuentes/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/estilos.css?v=w3"><link rel="stylesheet" href="/portal/fecha.css?v=f5">
+<link rel="stylesheet" href="/estilos.css?v=w4"><link rel="stylesheet" href="/portal/fecha.css?v=f5">
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 <script type="application/ld+json">
 {
@@ -82,6 +82,14 @@
         <button class="chip idioma" type="button" data-accion="idioma" aria-label="Cambiar a inglés" data-t-aria="idioma"><span>ES · <b>EN</b></span></button>
       </span>
       <a class="btn small nav-cta" href="#cita" data-t="n-cta">Agendar cita</a>
+      <div class="cuenta">
+        <button class="cuenta-btn" type="button" aria-expanded="false" aria-controls="cuenta-menu" aria-label="Entrar a un portal" data-cu="aria"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 19.6c1.5-3.3 4.1-5 7.2-5s5.7 1.7 7.2 5"/></svg></button>
+        <div class="cuenta-menu" id="cuenta-menu" hidden>
+          <span class="cuenta-t" data-cu="t">Entrar a</span>
+          <a class="cuenta-op principal" href="/portal/"><span class="cuenta-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/></svg></span><span><b data-cu="p1">Portal de clientes</b><small data-cu="p1s">ONE Control · sus documentos, citas y pagos</small></span></a>
+          <a class="cuenta-op" href="/portal/"><span class="cuenta-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9v-5z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b data-cu="p2">Portal de auditoría</b><small data-cu="p2s">M ONE Assurance · su auditoría con la firma</small></span></a>
+        </div>
+      </div>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="panel-menu" aria-label="Abrir el menú" data-t-aria="menu">
         <svg class="abrir" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <svg class="cerrar" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -610,8 +618,9 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" integrity="sha384-P8VzCVnT9NBUkMrpcIZrJbA7EBjJvh/fJS6PmP+4nLIM284DtsImIv8D0fFjIkeh" crossorigin="anonymous"></script>
 <script defer src="/sitio.js"></script>
 <script defer src="/portal/fecha.js?v=f5"></script>
-<script defer src="/app.js?v=w3"></script>
-<script defer src="/logo.js?v=w3"></script>
+<script defer src="/app.js?v=w4"></script>
+<script defer src="/logo.js?v=w4"></script>
+<script defer src="/cuenta.js?v=w4"></script>
 <script type="module" src="/globo.js?v=g3"></script>
 </body>
 </html>
