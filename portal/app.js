@@ -307,7 +307,7 @@
     const tit = (window.PortalFirma && window.PortalFirma.TIT[ruta]) || (ruta === '#/pagos' || ruta === '#/documentos' ? TIT[ruta] : aud || PF() ? TIT[ruta] || 'Inicio' : 'Documentos');
     return `<div class="erp-luces" aria-hidden="true"></div><div class="m-app" id="vApp" data-lateral="">
       <nav class="m-lateral" aria-label="Menú del portal" data-aud="" data-aud-mod="assurance">${mone(aud ? 'Assurance' : 'Firma')}
-        <div id="menu">${grupos.map(([g, L]) => `<div class="m-grupo">${g}</div>` + L.map(([h, i, t, n]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span>${n ? `<span class="pf-nav-n" title="${n} sin leer">${n}</span>` : ''}<svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')).join('')}</div>
+        <div id="menu">${grupos.map(([g, L]) => `<div class="m-grupo">${g}</div>` + L.map(([h, i, t, n]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span>${n ? `<span class="pf-nav-n" title="${n} ${h === '#/mes' ? 'por mandar' : 'sin leer'}">${n}</span>` : ''}<svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')).join('')}</div>
         <div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${window.PortalPerfil ? 'data-perfil title="Su portal: sus colores, sus datos y sus avisos"' : otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}>${window.PortalPerfil ? window.PortalPerfil.avatar(m) : `<span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span>`}<span class="m-txt"><b>${esc((window.PortalPerfil && window.PortalPerfil.nombre()) || m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
       </nav>
       <header class="erp-barra-mes" id="barraMes" data-enc="1" data-aud=""><button type="button" id="bmMenu" class="erp-bm-menu" data-menu aria-expanded="false" title="Abre el menú" aria-label="Abrir el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -728,7 +728,7 @@
     const y = window.scrollY;
     let cuerpo = '', nav = '#/';
     if (ruta === 'pagos' && verPagos()) { cuerpo = window.PortalPagos.vista(); nav = '#/pagos'; }
-    else if (PF() && /^(vencimientos|citas|mensajes)$/.test(ruta)) { cuerpo = window.PortalFirma.vista(ruta); nav = '#/' + ruta; }
+    else if (PF() && /^(mes|vencimientos|citas|mensajes)$/.test(ruta)) { cuerpo = window.PortalFirma.vista(ruta); nav = '#/' + ruta; }
     else if (PF() && !conAud()) { if (ruta === 'documentos') { cuerpo = vistaDocumentos(); nav = '#/documentos'; } else cuerpo = window.PortalFirma.inicio(); }
     else if (!conAud()) cuerpo = S.emp.docs ? vistaDocumentos() : '<section class="aud-card pa-tarjeta"><h2>Sin documentos</h2><p class="m-texto-suave">Su acceso todavía no incluye documentos. Pídalo a la firma.</p></section>';
     else if (!ruta) cuerpo = vistaInicio();
@@ -869,7 +869,7 @@
     });
   }
 
-  if (window.PortalFirma) window.PortalFirma.iniciar({ esc, nl, pl, limpio, leer, poner, aviso, confirmar, traducir, D, ICO, emp: () => S.emp, docs: () => S.docs, tarjetaDocs: () => tarjetaDocs(), tarjetaPagos: () => verPagos() ? window.PortalPagos.tarjeta() : '', pintar: f => pintar(f) });
+  if (window.PortalFirma) window.PortalFirma.iniciar({ esc, nl, pl, limpio, leer, poner, aviso, hoja, confirmar, traducir, D, ICO, emp: () => S.emp, docs: () => S.docs, tarjetaDocs: () => tarjetaDocs(), tarjetaPagos: () => verPagos() ? window.PortalPagos.tarjeta() : '', pintar: f => pintar(f) });
   if (window.PortalPerfil) window.PortalPerfil.iniciar({ esc, limpio, aviso, hoja, traducir, D, CFG, app: $app, emp: () => S.emp, yo: () => S.yo, monePortada, escogerEmpresa, repintar: () => { S.marcoDe = ''; pintar(); } });
   if (window.PortalCampana) window.PortalCampana.iniciar({ esc, leer, poner, aviso, D, emp: () => S.emp, docs: () => S.docs, PF, verPagos, rutaDocs: () => (conAud() || PF()) ? '#/documentos' : '#/', refrescar: () => cargar(true, true), pintar: f => pintar(f) });
   if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });

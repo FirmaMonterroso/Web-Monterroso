@@ -1,6 +1,6 @@
 (() => {
   let C = null;
-  const F = { emp: '', cal: [], citas: [], msj: [], falta: {}, ocup: {}, ocupLeido: 0, mes: '', dia: '', cita: { dia: '', hora: '' }, cargado: 0, t: null, verMsj: false };
+  const F = { emp: '', cal: [], citas: [], msj: [], falta: {}, ocup: {}, ocupLeido: 0, mes: '', dia: '', cita: { dia: '', hora: '' }, cargado: 0, t: null, verMsj: false, mesL: [], fal: [], mesAb: '' };
   const HORAS = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -13,7 +13,10 @@
     carpeta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
     mandar: '<path d="M4 12 20 4l-4 16-4-7Z"/><path d="m12 13 8-9"/>',
     izq: '<path d="m15 6-6 6 6 6"/>',
-    der: '<path d="m9 6 6 6-6 6"/>'
+    der: '<path d="m9 6 6 6-6 6"/>',
+    mes: '<rect x="4.5" y="4" width="15" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="m8.5 13 2.3 2.3 4.7-4.8"/>',
+    subir: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+    listo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
   };
   const sv = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
   const esc = s => C.esc(s);
@@ -63,21 +66,23 @@
       ]
     };
   }
-  const dLeer = () => { let x = C.leer(DK + F.emp, null); if (!x || !Array.isArray(x.cal)) { x = semilla(); C.poner(DK + F.emp, x); } return x; };
+  const dLeer = () => { let x = C.leer(DK + F.emp, null); if (!x || !Array.isArray(x.cal)) { x = semilla(); C.poner(DK + F.emp, x); } if (!Array.isArray(x.mesL)) { Object.assign(x, semillaMes()); C.poner(DK + F.emp, x); } return x; };
   const dPoner = x => C.poner(DK + F.emp, x);
 
   async function uno(k, fn) { try { const v = await fn(); F.falta[k] = false; return v; } catch (er) { if (sinTabla(er)) { F.falta[k] = true; return []; } throw er; } }
   async function cargar(emp, forzar) {
     if (emp !== F.emp) { F.emp = emp; F.cargado = 0; F.mes = ''; F.dia = ''; F.cita = { dia: '', hora: '' }; F.ocup = {}; F.ocupLeido = 0; }
     if (!forzar && Date.now() - F.cargado < 20000) return;
-    if (demo()) { const x = dLeer(); F.cal = x.cal; F.citas = x.citas; F.msj = x.msj; F.cargado = Date.now(); return; }
+    if (demo()) { const x = dLeer(); F.cal = x.cal; F.citas = x.citas; F.msj = x.msj; F.mesL = x.mesL || []; F.fal = x.fal || []; F.cargado = Date.now(); return; }
     const sb = C.D.sb, desde = masDias(hoy(), -120);
-    const [cal, citas, msj] = await Promise.all([
+    const [cal, citas, msj, mesL, fal] = await Promise.all([
       uno('cal', async () => { const { data, error } = await sb.from('comun_calendario').select('clave, fecha, titulo, periodo, estado, detalle').eq('empresa_id', emp).gte('fecha', desde).order('fecha').limit(400); if (error) throw error; return data || []; }),
       uno('cit', async () => { const { data, error } = await sb.rpc('comun_citas_mias', { p_empresa: emp }); if (error) throw error; return data || []; }),
-      uno('msj', async () => { const { data, error } = await sb.from('comun_mensajes').select('id, de, nombre, texto, creado, leido').eq('empresa_id', emp).order('creado', { ascending: false }).limit(200); if (error) throw error; return (data || []).reverse(); })
+      uno('msj', async () => { const { data, error } = await sb.from('comun_mensajes').select('id, de, nombre, texto, creado, leido').eq('empresa_id', emp).order('creado', { ascending: false }).limit(200); if (error) throw error; return (data || []).reverse(); }),
+      uno('mes', async () => { const { data, error } = await sb.from('comun_mes_cliente').select('periodo, etapas, actualizado').eq('empresa_id', emp).order('periodo', { ascending: false }).limit(3); if (error) throw error; return data || []; }),
+      uno('fal', async () => { const { data, error } = await sb.from('comun_mes_falta').select('id, periodo, tipo, texto, creado, mandado_en, mandado_nota, archivo_nombre, recibido_en').eq('empresa_id', emp).gte('periodo', perMas(hoy().slice(0, 7), -4)).order('creado').limit(200); if (error) throw error; return data || []; })
     ]);
-    F.cal = cal; F.citas = citas; F.msj = msj; F.cargado = Date.now();
+    F.cal = cal; F.citas = citas; F.msj = msj; F.mesL = mesL; F.fal = fal; F.cargado = Date.now();
   }
 
   const sinLeer = () => F.msj.filter(m => m.de === 'firma' && !m.leido).length;
@@ -88,9 +93,9 @@
 
   function nav() {
     const n = sinLeer();
-    return [['#/vencimientos', 'vence', 'Vencimientos', 0], ['#/citas', 'citas', 'Citas', 0], ['#/mensajes', 'mensajes', 'Mensajes', n]];
+    return [...(mesSinTabla() ? [] : [['#/mes', 'mes', 'Su mes', falPend().length]]), ['#/vencimientos', 'vence', 'Vencimientos', 0], ['#/citas', 'citas', 'Citas', 0], ['#/mensajes', 'mensajes', 'Mensajes', n]];
   }
-  const TIT = { '#/vencimientos': 'Calendario de vencimientos', '#/citas': 'Citas con la firma', '#/mensajes': 'Mensajes con la firma' };
+  const TIT = { '#/vencimientos': 'Calendario de vencimientos', '#/citas': 'Citas con la firma', '#/mensajes': 'Mensajes con la firma', '#/mes': 'Su mes' };
 
   function estadoV(x) {
     if (x.estado === 'pagado') return ['Pagado', 'ok', 'La firma lo presentó y quedó pagado'];
@@ -113,6 +118,7 @@
     const q15 = pv.filter(x => diasA(x.fecha) <= 15).length; if (q15) res.push(C.pl(q15, 'vencimiento en los próximos 15 días', 'vencimientos en los próximos 15 días'));
     if (nl) res.push(C.pl(nl, 'mensaje sin leer', 'mensajes sin leer'));
     if (dn.length) res.push(C.pl(dn.length, 'documento nuevo', 'documentos nuevos'));
+    const fpn = mesSinTabla() ? 0 : falPend().length; if (fpn) res.push(C.pl(fpn, 'documento por mandar a la firma', 'documentos por mandar a la firma'));
     const kp = (h, i, t, v, s, tono) => `<a class="aud-card pf-kpi" href="${h}" title="${esc(s)}"${tono ? ` data-tono="${tono}"` : ''}><span class="pf-kpi-i">${sv(i)}</span><span class="pf-kpi-t">${esc(t)}</span><b>${esc(v)}</b><small>${esc(s)}</small></a>`;
     const p0 = pv[0], c0 = cv[0];
     const kpis = `<div class="pf-kpis">${kp('#/vencimientos', 'vence', 'Próximo vencimiento', p0 ? fCorta(p0.fecha) : '—', p0 ? p0.titulo + (diasA(p0.fecha) <= 7 ? ' · ' + estadoV(p0)[0].toLowerCase() : '') : F.falta.cal ? 'Se está conectando' : 'Nada pendiente', p0 && diasA(p0.fecha) <= 7 ? 'medio' : '')}
@@ -123,7 +129,7 @@
     const cVen = `<section class="aud-card pa-tarjeta pf-sec"><div class="aud-in-lcab"><h3>${sv('vence')}<span>Lo que viene</span></h3><a class="m-btn m-btn-fantasma m-btn-sm" href="#/vencimientos" title="Abre el calendario de vencimientos">Ver calendario</a></div>${vc.length ? `<div class="pf-vs">${vc.slice(0, 3).map(filaV).join('')}</div>` : ''}${ven.length ? `<div class="pf-vs">${ven.map(filaV).join('')}</div>` : `<p class="m-texto-suave">${F.falta.cal ? 'El calendario se está terminando de conectar.' : 'No hay vencimientos pendientes publicados.'}</p>`}</section>`;
     const cMsj = `<section class="aud-card pa-tarjeta pf-sec"><div class="aud-in-lcab"><h3>${sv('mensajes')}<span>Mensajes</span></h3><a class="m-btn m-btn-fantasma m-btn-sm" href="#/mensajes" title="Abre la conversación con la firma">${nl ? 'Leer · ' + nl : 'Escribir'}</a></div>${ult.length ? `<div class="pf-mini">${ult.map(m => `<p class="pf-mini-m" data-de="${esc(m.de)}"><b>${esc(m.de === 'firma' ? 'La firma' : m.nombre || 'Usted')}</b><span>${esc(m.texto)}</span></p>`).join('')}</div>` : '<p class="m-texto-suave">Escríbale a la firma lo que necesite: le contestan aquí mismo.</p>'}</section>`;
     return `<section class="aud-card pf-heroe"><div class="pf-heroe-t"><span class="aud-eti">${esc(may(fLarga(hoy())))}</span><h2>${esc(saludo())}${nombre ? ', ' + esc(nombre) : ''}</h2><p>${res.length ? esc(res.join(' · ')) + '.' : 'Todo está al día.'}</p></div><div class="pa-btns pf-heroe-b"><a class="m-btn m-btn-primario" href="#/mensajes" title="Escríbale a la firma">${sv('mensajes')}<span>Escribir a la firma</span></a><a class="m-btn m-btn-secundario" href="#/citas" title="Pida una reunión con la firma">${sv('citas')}<span>Pedir una cita</span></a></div></section>
-      ${kpis}<div class="pf-dos">${cVen}${cMsj}</div>${C.tarjetaDocs()}${C.tarjetaPagos()}`;
+      ${kpis}${tarjetaMes()}<div class="pf-dos">${cVen}${cMsj}</div>${C.tarjetaDocs()}${C.tarjetaPagos()}`;
   }
 
   function tarjetas() {
@@ -191,7 +197,7 @@
       <p class="m-texto-suave pf-chat-pie">Enter baja de línea; Ctrl + Enter lo manda.</p></section>`;
   }
 
-  function vista(ruta) { return ruta === 'vencimientos' ? vistaCal() : ruta === 'citas' ? vistaCitas() : vistaMsj(); }
+  function vista(ruta) { return ruta === 'mes' ? vistaMes() : ruta === 'vencimientos' ? vistaCal() : ruta === 'citas' ? vistaCitas() : vistaMsj(); }
 
   async function leerOcup() {
     const dias = proximosDias();
@@ -276,6 +282,9 @@
   function enlazar(raiz) {
     clearInterval(F.t); F.t = null; F.verMsj = false;
     if (!raiz) return;
+    navMes();
+    raiz.querySelectorAll('[data-pf-mande]').forEach(b => b.addEventListener('click', () => hojaMande(b.dataset.pfMande)));
+    raiz.querySelectorAll('[data-pf-per]').forEach(x => x.addEventListener('toggle', () => { if (x.open) F.mesAb = x.dataset.pfPer; }));
     const cal = raiz.querySelector('[data-pf-cal]');
     if (cal) cal.addEventListener('click', e => {
       const b = e.target.closest('[data-pf-mes], [data-pf-dia]'); if (!b) return;
@@ -323,8 +332,106 @@
       if (c.estado === 'confirmada' && ti > ahora) L.push({ id: 'cita:' + c.id + ':ok', ic: 'cita', tono: 'ok', tit: 'La firma confirmó su cita', det: cu, sub: c.tema || '', t, ir: '#/citas', ver: 'Citas' });
       else if (c.estado === 'cancelada' && ti > ahora - 864e5) L.push({ id: 'cita:' + c.id + ':no', ic: 'citaNo', tono: 'mal', tit: 'Su cita quedó cancelada', det: cu, sub: 'Puede pedir otra en Citas', t, ir: '#/citas', ver: 'Citas' });
     });
+    F.fal.forEach(x => { if (x.recibido_en) { const t = Date.parse(x.recibido_en) || 0; if (ahora - t < 7 * 864e5) L.push({ id: 'rec:' + x.id, ic: 'listo', tono: 'ok', tit: 'La firma recibió lo que mandó', det: x.texto, sub: perTxt(x.periodo), t, ir: '#/mes', ver: 'Su mes' }); } else if (!x.mandado_en) L.push({ id: 'falta:' + x.id, ic: 'doc', tono: 'medio', tit: 'La firma necesita que le mande', det: x.texto, sub: perTxt(x.periodo), t: Date.parse(x.creado || '') || ahora, ir: '#/mes', ver: 'Su mes' }); });
     F.cal.forEach(x => { if (x.estado !== 'pendiente') return; const d = diasA(x.fecha); if (d < 0 || d > 3) return; L.push({ id: 'vence:' + x.clave, ic: 'vence', tono: d <= 1 ? 'mal' : 'medio', tit: d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : `Vence en ${d} días`, det: x.titulo, sub: may(fLarga(x.fecha)), t: ahora, ir: '#/vencimientos', ver: 'Vencimientos' }); });
     return L;
+  }
+  const MES_EST = { ok: ['Hecho', 'La firma ya terminó esta etapa'], falta: ['En proceso', 'La firma está trabajando esta etapa'], pend: ['Pendiente', 'La firma todavía no empieza esta etapa'], na: ['No aplica', 'Esta etapa no lleva este mes'] };
+  const MES_TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'application/pdf'];
+  const MES_MAX = 25 * 1024 * 1024;
+  const perTxt = p => { const [y, m] = String(p).split('-').map(Number); return m ? may(MESES[m - 1]) + ' ' + y : String(p); };
+  const perMas = (p, n) => { const [y, m] = String(p).split('-').map(Number), d = new Date(y, m - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+  const mesSinTabla = () => !!(F.falta.mes && F.falta.fal);
+  const falPend = () => F.fal.filter(x => !x.mandado_en && !x.recibido_en);
+  const ordFal = x => x.recibido_en ? 2 : x.mandado_en ? 1 : 0;
+  const falDe = p => F.fal.filter(x => x.periodo === p).sort((a, b) => (ordFal(a) - ordFal(b)) || String(a.creado || '').localeCompare(String(b.creado || '')));
+  const periodosMes = () => [...new Set([...F.mesL.map(x => x.periodo), ...F.fal.filter(x => !x.recibido_en).map(x => x.periodo)])].filter(Boolean).sort().reverse().slice(0, 3);
+  function semillaMes() {
+    const p0 = perMas(hoy().slice(0, 7), -1), p1 = perMas(p0, -1), p2 = perMas(p0, -2), E = ['Documentos recibidos', 'Compras y ventas', 'Bancos y planilla', 'Impuestos', 'Revisión y entrega'];
+    const et = l => E.map((t, i) => ({ k: 'f' + (i + 1), t, est: l[i] })), ah = Date.now(), d = n => new Date(ah - n * 864e5).toISOString();
+    return {
+      mesL: [{ periodo: p0, etapas: et(['ok', 'falta', 'pend', 'pend', 'pend']), actualizado: d(0.2) }, { periodo: p1, etapas: et(['ok', 'ok', 'ok', 'ok', 'falta']), actualizado: d(6) }, { periodo: p2, etapas: et(['ok', 'ok', 'na', 'ok', 'ok']), actualizado: d(30) }],
+      fal: [
+        { id: 'df1', periodo: p0, tipo: 'estados', texto: 'Estados de cuenta · Banrural y BI', creado: d(1) },
+        { id: 'df2', periodo: p0, tipo: 'planilla', texto: 'Planilla', creado: d(1) },
+        { id: 'df3', periodo: p1, tipo: 'facturas', texto: 'Facturas en papel', creado: d(20), mandado_en: d(18), archivo_nombre: 'facturas-octubre.pdf', recibido_en: d(17) }
+      ]
+    };
+  }
+  function etapasHtml(r) {
+    const L = r && Array.isArray(r.etapas) ? r.etapas : [];
+    if (!L.length) return '<p class="m-texto-suave">La firma todavía no empieza este mes.</p>';
+    return `<ol class="pf-et" aria-label="Etapas del mes">${L.map((e, i) => { const s = MES_EST[e.est] || MES_EST.pend; return `<li class="pf-et-p" data-est="${esc(MES_EST[e.est] ? e.est : 'pend')}" title="${esc(s[1])}"><span class="pf-et-n" aria-hidden="true">${e.est === 'ok' ? sv('listo') : i + 1}</span><span class="pf-et-t"><b>${esc(e.t || 'Etapa ' + (i + 1))}</b><small>${s[0]}</small></span></li>`; }).join('')}</ol>`;
+  }
+  function resumenMes(p) {
+    const r = F.mesL.find(x => x.periodo === p), L = r && Array.isArray(r.etapas) ? r.etapas : [], ap = L.filter(e => e.est !== 'na'), ok = ap.filter(e => e.est === 'ok').length, pend = falDe(p).filter(x => !x.mandado_en && !x.recibido_en).length;
+    return { r, pend, txt: [L.length ? (ap.length && ok === ap.length ? 'Terminado' : `${ok} de ${ap.length} etapas hechas`) : 'Sin empezar', pend ? C.pl(pend, 'documento por mandar', 'documentos por mandar') : ''].filter(Boolean).join(' · ') };
+  }
+  function filaFal(x) {
+    const rec = !!x.recibido_en, man = !!x.mandado_en;
+    const chip = rec ? `<span class="aud-chip ok" title="La firma ya lo tiene">Recibido</span>` : man ? `<span class="aud-chip medio" title="La firma lo revisa y lo marca como recibido">Mandado el ${esc(fCorta(diaGT(x.mandado_en)))}</span>` : '';
+    const det = man ? [x.archivo_nombre ? 'Adjuntó ' + x.archivo_nombre : 'Sin archivo adjunto', x.mandado_nota ? '«' + x.mandado_nota + '»' : ''].filter(Boolean).join(' · ') : 'Falta que lo mande';
+    const btn = rec ? '' : `<button type="button" class="m-btn ${man ? 'm-btn-secundario' : 'm-btn-primario'} m-btn-sm" data-pf-mande="${esc(x.id)}" title="${man ? 'Mande otro archivo o cambie la nota' : 'Le avisa a la firma que ya lo mandó; puede adjuntar la foto o el PDF'}">${man ? 'Mandar otra vez' : 'Ya lo mandé'}</button>`;
+    return `<div class="pf-fal${rec ? ' hecho' : ''}"><span class="pf-fal-i" aria-hidden="true">${sv(rec ? 'listo' : 'carpeta')}</span><span class="pf-v-t"><b>${esc(x.texto)}</b><small>${esc(det)}</small></span><span class="pa-chips">${chip}${btn}</span></div>`;
+  }
+  function vistaMes() {
+    const cab = `<section class="aud-card pa-tarjeta"><h2>Su mes</h2><p class="m-texto-suave">En qué va la firma con su contabilidad de cada mes y lo que falta que usted mande. Cuando lo mande, toque «Ya lo mandé»; si lo tiene a la mano, adjunte la foto o el PDF y le llega directo a la firma.</p></section>`;
+    if (mesSinTabla()) return cab + falta('Esta parte se está terminando de conectar. Mientras tanto, pregunte por Mensajes qué le falta mandar.');
+    const P = periodosMes();
+    if (!P.length) return cab + falta('La firma todavía no ha publicado el avance de su mes.');
+    const ab = P.includes(F.mesAb) ? F.mesAb : P[0];
+    return cab + P.map(p => { const z = resumenMes(p), fs = falDe(p); return `<details class="aud-card pa-tarjeta pf-mes" data-pf-per="${esc(p)}"${p === ab ? ' open' : ''}><summary title="Abre o cierra ${esc(perTxt(p).toLowerCase())}"><span class="pf-mes-tit"><b>${esc(perTxt(p))}</b><small>${esc(z.txt)}</small></span>${z.pend ? `<span class="aud-chip medio">${z.pend} por mandar</span>` : ''}<span class="pf-mes-fl" aria-hidden="true">${sv('der')}</span></summary><div class="pf-mes-c">${etapasHtml(z.r)}<h3 class="pf-mes-h">Lo que falta que mande</h3>${fs.length ? `<div class="pf-fals">${fs.map(filaFal).join('')}</div>` : '<p class="m-texto-suave">No le falta mandar nada de este mes.</p>'}</div></details>`; }).join('');
+  }
+  function navMes() {
+    const a = document.querySelector('#menu a[href="#/mes"]'); if (!a) return;
+    const n = falPend().length; let s = a.querySelector('.pf-nav-n');
+    if (!n) { if (s) s.remove(); return; }
+    if (!s) { s = document.createElement('span'); s.className = 'pf-nav-n'; const t = a.querySelector('.m-txt'); if (t) t.after(s); else a.appendChild(s); }
+    s.textContent = String(n); s.title = n + ' por mandar';
+  }
+  function tarjetaMes() {
+    if (mesSinTabla()) return '';
+    const P = periodosMes(); if (!P.length) return '';
+    const p = P[0], z = resumenMes(p), fp = falPend().slice(0, 3), mas = falPend().length - fp.length;
+    return `<section class="aud-card pa-tarjeta pf-sec pf-mes-ini"><div class="aud-in-lcab"><h3>${sv('mes')}<span>Su mes · ${esc(perTxt(p))}</span></h3><a class="m-btn m-btn-fantasma m-btn-sm" href="#/mes" title="Abre el avance de sus meses">Ver su mes</a></div><p class="m-texto-suave pf-mes-res">${esc(z.txt)}</p>${etapasHtml(z.r)}${fp.length ? `<div class="pf-fals">${fp.map(filaFal).join('')}</div>${mas > 0 ? `<p class="m-texto-suave">Y ${C.pl(mas, 'más', 'más')} en <a href="#/mes">Su mes</a>.</p>` : ''}` : ''}</section>`;
+  }
+  function hojaMande(id) {
+    const x = F.fal.find(z => String(z.id) === String(id)); if (!x || !C.hoja) return;
+    let arch = null, url = '';
+    const f = C.hoja('Ya lo mandé', `<p class="pf-mh-q"><b>${esc(x.texto)}</b><small>${esc(perTxt(x.periodo))}</small></p><p class="m-texto-suave">Si lo tiene a la mano, adjunte la foto o el PDF y le llega directo a la firma. Si lo mandó por otro lado (correo, WhatsApp o en papel), solo avise aquí.</p>
+      <label class="pp-zona" data-pfm-zona><input type="file" class="sr-only" data-pfm-arch accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf"><span class="pp-zona-t">${sv('subir')}<b data-pfm-zt>Adjuntar foto o PDF</b><small>Opcional · hasta 25 MB · también puede arrastrarlo aquí</small></span></label><div class="pf-mh-prev" data-pfm-prev></div>
+      <label class="m-campo pa-campo"><span>Nota para la firma (opcional)</span><textarea class="m-entrada" rows="2" maxlength="500" data-pfm-nota placeholder="Por ejemplo: el de BI se lo mando el lunes">${esc(x.mandado_nota || '')}</textarea></label>`,
+      `<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Regresa sin avisar nada">Cancelar</button><button type="button" class="m-btn m-btn-primario m-btn-sm" data-pfm-si title="Le avisa a la firma que ya lo mandó">Avisar a la firma</button>`);
+    const $ = s => f.querySelector(s), inp = $('[data-pfm-arch]'), zona = $('[data-pfm-zona]');
+    const prev = () => { $('[data-pfm-zt]').textContent = arch ? 'Cambiar el archivo' : 'Adjuntar foto o PDF'; $('[data-pfm-prev]').innerHTML = !arch ? '' : /^image\/(jpeg|png|webp)$/.test(arch.type) ? `<img class="pp-prev" src="${url}" alt="Vista del archivo que va a mandar">` : `<div class="pp-prev pp-prev-doc">${sv('carpeta')}<b>${esc(arch.name)}</b><small>${arch.size < 1048576 ? Math.max(1, Math.round(arch.size / 1024)) + ' KB' : (arch.size / 1048576).toFixed(1) + ' MB'}${/heic|heif/i.test(arch.type + arch.name) ? ' · foto del iPhone: se ve completa en la firma' : ''}</small></div>`; };
+    const tomar = fl => { if (!fl) return; const t = fl.type || (/\.(heic|heif)$/i.test(fl.name) ? 'image/heic' : ''); if (!MES_TIPOS.includes(t)) { C.aviso('Ese archivo no es una foto ni un PDF.', 'mal', 6000); return; } if (fl.size > MES_MAX) { C.aviso('El archivo pesa más de 25 MB. Mande un PDF más liviano o tome la foto otra vez.', 'mal', 7000); return; } if (url) URL.revokeObjectURL(url); arch = t === fl.type ? fl : new File([fl], fl.name, { type: t }); url = URL.createObjectURL(arch); prev(); };
+    inp.addEventListener('change', () => tomar(inp.files[0]));
+    zona.addEventListener('dragover', e => { e.preventDefault(); zona.setAttribute('data-sobre', ''); });
+    zona.addEventListener('dragleave', () => zona.removeAttribute('data-sobre'));
+    zona.addEventListener('drop', e => { e.preventDefault(); zona.removeAttribute('data-sobre'); tomar(e.dataTransfer.files[0]); });
+    $('[data-pfm-nota]').focus({ preventScroll: true });
+    $('[data-pfm-si]').addEventListener('click', async ev => {
+      const b = ev.currentTarget, nota = C.limpio($('[data-pfm-nota]').value).slice(0, 500);
+      b.disabled = true;
+      try {
+        if (demo()) { const d = dLeer(), y = (d.fal || []).find(z => String(z.id) === String(x.id)); if (y) { y.mandado_en = new Date().toISOString(); y.mandado_nota = nota || null; if (arch) y.archivo_nombre = arch.name; } dPoner(d); }
+        else {
+          let ruta = null;
+          if (arch) {
+            const ext = ((/\.([a-z0-9]{2,5})$/i.exec(arch.name) || [])[1] || (arch.type === 'application/pdf' ? 'pdf' : 'jpg')).toLowerCase();
+            ruta = `${F.emp}/${x.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            const up = await C.D.sb.storage.from('comun-mandados').upload(ruta, arch, { contentType: arch.type, upsert: false });
+            if (up.error) throw C.traducir(up.error);
+          }
+          const { error } = await C.D.sb.rpc('comun_ya_lo_mande', { p_id: x.id, p_nota: nota || null, p_archivo: ruta, p_nombre: arch ? arch.name.slice(0, 200) : null, p_tipo: arch ? arch.type : null });
+          if (error) { if (ruta) await C.D.sb.storage.from('comun-mandados').remove([ruta]).catch(() => null); throw C.traducir(error); }
+        }
+        f.cerrar(); if (url) URL.revokeObjectURL(url);
+        C.aviso(arch ? 'Listo: su archivo va a la firma y ya le avisamos.' : 'Listo: le avisamos a la firma que ya lo mandó.', 'ok', 6000);
+        F.cargado = 0; await C.pintar(true);
+      } catch (e) { C.aviso(C.traducir(e).message, 'mal', 8000); }
+      finally { b.disabled = false; }
+    });
   }
   window.PortalFirma = { iniciar: ctx => { C = ctx; Object.assign(C.ICO, ICO); }, cargar, inicio, tarjetas, vista, enlazar, nav, TIT, sinLeer, campana };
 })();
