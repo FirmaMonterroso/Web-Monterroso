@@ -308,7 +308,7 @@
     return `<div class="erp-luces" aria-hidden="true"></div><div class="m-app" id="vApp" data-lateral="">
       <nav class="m-lateral" aria-label="Menú del portal" data-aud="" data-aud-mod="assurance">${mone(aud ? 'Assurance' : 'Firma')}
         <div id="menu">${grupos.map(([g, L]) => `<div class="m-grupo">${g}</div>` + L.map(([h, i, t, n]) => `<a href="${h}" title="Abre ${t.toLowerCase()}" ${ruta === h ? 'aria-current="page"' : ''}>${ico(i)}<span class="m-txt">${t}</span>${n ? `<span class="pf-nav-n" title="${n} ${h === '#/mes' ? 'por mandar' : h === '#/impuestos' ? 'vencidos' : 'sin leer'}">${n}</span>` : ''}<svg class="m-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>`).join('')).join('')}</div>
-        <div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${window.PortalPerfil ? 'data-perfil title="Su portal: sus colores, sus datos y sus avisos"' : otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}>${window.PortalPerfil ? window.PortalPerfil.avatar(m) : `<span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span>`}<span class="m-txt"><b>${esc((window.PortalPerfil && window.PortalPerfil.nombre()) || m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
+        ${window.PortalApp ? window.PortalApp.menu() : ''}<div class="m-lateral-pie"><button type="button" class="erp-perfil-btn" id="bPerfil" ${window.PortalPerfil ? 'data-perfil title="Su portal: sus colores, sus datos y sus avisos"' : otras ? 'data-empresa title="Cambia a otra empresa a la que tiene acceso"' : `title="${esc(m.empresa)} · ${esc(rolTxt(m))}"`}>${window.PortalPerfil ? window.PortalPerfil.avatar(m) : `<span class="m-avatar" aria-hidden="true">${esc(iniciales(m.nombre || m.empresa))}</span>`}<span class="m-txt"><b>${esc((window.PortalPerfil && window.PortalPerfil.nombre()) || m.nombre || m.empresa)}</b><span>${esc(rolTxt(m))}</span></span></button>${botonModo()}<button type="button" id="bSalir" data-salir title="Cierra su sesión en este equipo" aria-label="Salir">${ico('salir')}</button></div>
       </nav>
       <header class="erp-barra-mes" id="barraMes" data-enc="1" data-aud=""><button type="button" id="bmMenu" class="erp-bm-menu" data-menu aria-expanded="false" title="Abre el menú" aria-label="Abrir el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div class="aud-bm" role="group"><span class="erp-bm-etq">Empresa</span><span class="aud-bm-elegir"><span>${esc(m.empresa)}</span></span></div>
@@ -652,6 +652,7 @@
       : `<form class="pa-form" data-entrar novalidate><div class="m-campo pa-campo"><label for="paCorreo">Correo</label><input class="m-entrada" id="paCorreo" type="email" name="correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></div>${campoClave('clave', 'Contraseña', 'current-password')}${msg ? `<p class="erp-error pa-error" role="alert">${esc(msg)}</p>` : '<p class="erp-error pa-error" data-error role="alert" hidden></p>'}
         <button type="submit" class="m-btn m-btn-primario" title="Entra con su correo y contraseña">Entrar</button><p class="m-texto-suave pa-nota">¿Primera vez? Entre con el correo y la contraseña temporal que le dio la firma; al entrar escoge la suya.</p></form>
         <div class="pa-btns pa-btns-lados"><button type="button" class="m-btn m-btn-fantasma m-btn-sm" data-olvide title="Le llega un correo para poner una contraseña nueva">Olvidé mi contraseña</button><details class="pa-mas"><summary class="m-btn m-btn-fantasma m-btn-sm" title="Otras formas de entrar">Más</summary><div class="pa-mas-c"><button type="button" class="m-btn m-btn-secundario m-btn-sm" data-codigo title="Solo si la firma le dio un código en lugar de usuario y contraseña">Tengo un código de invitación</button></div></details></div>`}
+      ${window.PortalApp ? window.PortalApp.boton() : ''}
       <p class="m-acceso-pie">${esc(CFG.nombre || 'ONE Control')} · Un servicio de ${esc(CFG.firma || 'Auditores & Consultores MONTERROSO')}</p></section></div></div>`;
     const f = $app.querySelector('[data-entrar]');
     if (f) f.addEventListener('submit', async e => { e.preventDefault(); if (!revisarForm(f)) return; const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Entrando…'; try { S.yo = await D.entrar(f.correo.value, f.clave.value); await arrancar(); } catch (x) { const el = f.querySelector('.pa-error'); el.textContent = x.message; el.hidden = false; } finally { b.disabled = false; b.textContent = 'Entrar'; } });
@@ -673,7 +674,7 @@
   }
   function hojaOlvide() {
     setTimeout(() => { const i = document.querySelector('.pa-hoja input[name=correo]'), c0 = correoEscrito(); if (i && c0 && !i.value) i.value = c0; }, 0);
-    const f = hoja('Olvidé mi contraseña', '<form class="pa-form" novalidate><label class="m-campo pa-campo"><span>Su correo</span><input class="m-entrada" type="email" name="correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label><p class="m-texto-suave">Le llega un correo con un enlace. Al abrirlo, aquí mismo pone su contraseña nueva.</p><p class="erp-error pa-error" data-error role="alert" hidden></p></form>',
+    const f = hoja('Olvidé mi contraseña', '<form class="pa-form" novalidate><label class="m-campo pa-campo"><span>Su correo</span><input class="m-entrada" type="email" name="correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label><p class="m-texto-suave">Le llega un correo con un enlace. ' + (window.PortalApp && window.PortalApp.enIphone() ? 'Se abre en Safari: ponga ahí su contraseña nueva y después regrese a esta app y entre con ella.' : 'Al abrirlo, aquí mismo pone su contraseña nueva.') + '</p><p class="erp-error pa-error" data-error role="alert" hidden></p></form>',
       '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Regresa sin mandar el correo">Cancelar</button><button type="button" class="m-btn m-btn-primario m-btn-sm" data-ok title="Manda el correo para cambiar la contraseña">Mandar el correo</button>');
     const fm = f.querySelector('form'), ir = async () => { if (!revisarForm(fm)) return; const b = f.querySelector('[data-ok]'); b.disabled = true; try { await D.olvide(fm.correo.value); f.cerrar(); aviso('Listo: revise su correo.', 'ok', 6000); } catch (x) { const er = fm.querySelector('[data-error]'); er.textContent = x.message; er.hidden = false; } finally { b.disabled = false; } };
     f.querySelector('[data-ok]').addEventListener('click', ir); fm.addEventListener('submit', e => { e.preventDefault(); ir(); });
@@ -743,6 +744,7 @@
     else if (ruta === 'arqueo') cuerpo = vistaArqueo();
     else if (ruta === 'conteo') cuerpo = vistaConteo();
     else cuerpo = vistaInicio();
+    if (window.PortalApp) cuerpo = window.PortalApp.banda(ruta) + cuerpo;
     if (verPagos() && window.PortalPagos.banda) cuerpo = window.PortalPagos.banda(ruta) + cuerpo;
     const ya = document.getElementById('vApp'), clave = S.emp.empresa_id + '|' + modoActual();
     if (ya && !ya.classList.contains('pa-sin-menu') && S.marcoDe === clave) {
@@ -873,6 +875,8 @@
   if (window.PortalPerfil) window.PortalPerfil.iniciar({ esc, limpio, aviso, hoja, traducir, D, CFG, app: $app, emp: () => S.emp, yo: () => S.yo, monePortada, escogerEmpresa, repintar: () => { S.marcoDe = ''; pintar(); } });
   if (window.PortalCampana) window.PortalCampana.iniciar({ esc, leer, poner, aviso, D, emp: () => S.emp, docs: () => S.docs, PF, verPagos, rutaDocs: () => (conAud() || PF()) ? '#/documentos' : '#/', refrescar: () => cargar(true, true), pintar: f => pintar(f) });
   if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });
+
+  if (window.PortalApp && !ES_FIRMA) window.PortalApp.iniciar({ esc, leer, poner, aviso, hoja, CFG });
 
   (async () => {
     if (ES_FIRMA) { await paginaFirma(); return; }
