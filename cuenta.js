@@ -2,8 +2,8 @@
   var c = document.querySelector('.cuenta'); if (!c) return;
   var b = c.querySelector('.cuenta-btn'), m = c.querySelector('.cuenta-menu'), R = document.documentElement;
   var TX = {
-    es: { aria: 'Entrar a un portal', t: 'Entrar a', p1: 'Portal de clientes', p1s: 'ONE Control · sus documentos, citas y pagos', p2: 'Portal de auditoría', p2s: 'M ONE Assurance · su auditoría con la firma' },
-    en: { aria: 'Sign in to a portal', t: 'Sign in to', p1: 'Client portal', p1s: 'ONE Control · your documents, meetings and payments', p2: 'Audit portal', p2s: 'M ONE Assurance · your audit with the firm' }
+    es: { aria: 'Entrar a un portal', t: 'Entrar a', p1: 'Portal de clientes', p1s: 'ONE Control · sus documentos, citas y pagos', p2: 'Portal de auditoría', p2s: 'M ONE Assurance · su auditoría con la firma', p3: 'AuditOS', p3s: 'Solo para el equipo de la firma' },
+    en: { aria: 'Sign in to a portal', t: 'Sign in to', p1: 'Client portal', p1s: 'ONE Control · your documents, meetings and payments', p2: 'Audit portal', p2s: 'M ONE Assurance · your audit with the firm', p3: 'AuditOS', p3s: 'For the firm’s team only' }
   };
   var traducir = function () {
     var x = TX[R.getAttribute('data-idioma') === 'en' ? 'en' : 'es'];
