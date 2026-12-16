@@ -77,7 +77,7 @@ window.PortalPerfil = (() => {
       <div class="pa-sp-grupos">${grupos}</div>
       ${t.LETRAS ? `<div class="pa-sp-fila"><span class="pa-sp-etq" id="spLetraE">Tamaño de la letra</span><div class="pa-sp-chips" role="radiogroup" aria-labelledby="spLetraE">${Object.entries(t.LETRAS).map(([k, n]) => `<button type="button" role="radio" class="pa-sp-chip" data-sp-letra="${k}" aria-checked="${t.letraActual() === k}" title="Letra ${n.toLowerCase()}">${n}</button>`).join('')}</div></div>` : ''}`;
   }
-  function htmlDatos(m) {
+  function htmlDatos(m, enHoja) {
     const f = P.fila || {}, nom = f.nombre || (m && m.nombre) || '', av = f.avisos || 'correo';
     return `<section class="pa-sp-sec" aria-labelledby="spT1"><h3 id="spT1"><span class="pa-sp-n" aria-hidden="true">1</span>Sus colores</h3><p class="m-texto-suave">Los mismos colores de M ONE. Cada uno tiene su versión clara y oscura; toque uno y el portal cambia al momento.</p>${htmlColores()}</section>
       <section class="pa-sp-sec" aria-labelledby="spT2"><h3 id="spT2"><span class="pa-sp-n" aria-hidden="true">2</span>Sus datos</h3>
@@ -86,7 +86,7 @@ window.PortalPerfil = (() => {
         <label class="m-campo pa-campo"><span>Su teléfono</span><input class="m-entrada" name="sp_tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" value="${C.esc(f.telefono || '')}"><small>Para que la firma le pueda llamar o escribir.</small></label></div>
         <p class="erp-error pa-error" data-sp-error role="alert" hidden></p></section>
       <section class="pa-sp-sec" aria-labelledby="spT3"><h3 id="spT3"><span class="pa-sp-n" aria-hidden="true">3</span>Sus avisos</h3><p class="m-texto-suave">Cómo quiere enterarse cuando la firma le publique algo o le escriba.</p>
-        <div class="pa-sp-avisos" role="radiogroup" aria-labelledby="spT3">${AVISOS.map(([k, n, d]) => `<button type="button" role="radio" class="pa-sp-aviso" data-sp-aviso="${k}" aria-checked="${av === k}" title="${C.esc(d)}"><b>${n}</b><small>${d}</small></button>`).join('')}</div></section>`;
+        <div class="pa-sp-avisos" role="radiogroup" aria-labelledby="spT3">${AVISOS.map(([k, n, d]) => `<button type="button" role="radio" class="pa-sp-aviso" data-sp-aviso="${k}" aria-checked="${av === k}" title="${C.esc(d)}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>${enHoja && window.PortalAvisos ? window.PortalAvisos.linea() : ''}</section>`;
   }
 
   const leerFoto = file => new Promise((ok, mal) => {
@@ -149,7 +149,7 @@ window.PortalPerfil = (() => {
     const m = C.emp() || {}, otras = ((C.yo() || {}).empresas || []).length > 1;
     const f = C.hoja('Su portal', `<div class="pa-sp-cab">${avatar(m, 'pa-av-g')}<div><b>${C.esc(nombre() || m.nombre || m.empresa || '')}</b><small class="m-texto-suave">${C.esc((C.yo() || {}).correo || '')}${m.empresa ? ' · ' + C.esc(m.empresa) : ''}</small></div>${otras ? '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-sp-empresa title="Cambia a otra empresa a la que tiene acceso">Cambiar de empresa</button>' : ''}</div>
       ${P.sinTabla && !demo() ? '<p class="pa-sp-nota" role="note">Por ahora lo que escoja se guarda solo en este equipo.</p>' : '<p class="m-texto-suave">Los colores se guardan solos en su usuario y se ven igual en cualquier equipo.</p>'}
-      <form class="pa-sp pa-sp-hoja" data-sp novalidate>${htmlDatos(m)}</form>`,
+      <form class="pa-sp pa-sp-hoja" data-sp novalidate>${htmlDatos(m, true)}</form>`,
       '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-cerrar title="Cierra sin guardar sus datos">Cerrar</button><button type="button" class="m-btn m-btn-primario m-btn-sm" data-sp-ok title="Guarda sus datos y sus avisos">Guardar</button>');
     f.querySelector('.pa-hoja').classList.add('pa-hoja-sp');
     const raiz = f.querySelector('[data-sp]'), ctl = enlazar(raiz, m), ok = f.querySelector('[data-sp-ok]');

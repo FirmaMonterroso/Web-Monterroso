@@ -85,7 +85,7 @@ window.PortalCampana = (() => {
     const det = abierto ? abierto.open : false;
     p.innerHTML = `<div class="pc-cab"><div><h2 id="pcTit">Avisos</h2><span class="pc-cuenta">${N.length ? `${N.length} ${N.length === 1 ? 'nuevo' : 'nuevos'}` : 'Nada nuevo'}</span></div>${N.length ? '<button type="button" class="m-btn m-btn-secundario m-btn-sm" data-pc-todos title="Deja todos los avisos como vistos; siguen en «Ya vistos»">Marcar todos como vistos</button>' : ''}</div>
       <div class="pc-cuerpo">${N.length ? `<ul class="pc-l">${N.map(fila).join('')}</ul>` : `<div class="pc-vacio">${sv('listo')}<b>Está al día</b><p>Aquí le avisamos cuando la firma publique un documento, confirme una cita, le responda o confirme un pago, y cuando algo esté por vencer.</p></div>`}
-      ${V.length ? `<details class="pc-vistos"${det ? ' open' : ''}><summary>Ya vistos · ${V.length}</summary><ul class="pc-l">${V.map(fila).join('')}</ul></details>` : ''}</div>`;
+      ${V.length ? `<details class="pc-vistos"${det ? ' open' : ''}><summary>Ya vistos · ${V.length}</summary><ul class="pc-l">${V.map(fila).join('')}</ul></details>` : ''}</div>${window.PortalAvisos ? window.PortalAvisos.linea() : ''}`;
   }
   function colocar() {
     const p = B.panel, b = document.querySelector('[data-campana][aria-expanded="true"]') || document.querySelector('[data-campana]');
@@ -148,5 +148,5 @@ window.PortalCampana = (() => {
     B.t = setInterval(() => { if (document.visibilityState === 'visible' && !B.abierto) refrescar(); }, 180000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - B.visto > 60000) refrescar(); if (document.visibilityState !== 'visible') B.visto = Date.now(); });
   }
-  return { iniciar: ctx => { C = ctx; vigilar(); }, boton, actualizar, marcar, cerrar, nuevos: () => nuevos().length };
+  return { iniciar: ctx => { C = ctx; vigilar(); }, boton, actualizar, marcar, cerrar, refrescar, nuevos: () => nuevos().length };
 })();

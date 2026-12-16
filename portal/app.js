@@ -202,7 +202,7 @@
     },
     async olvide(correo) { const r = await D.sb.auth.resetPasswordForEmail(limpio(correo).toLowerCase(), { redirectTo: location.origin + location.pathname }); if (r.error) throw traducir(r.error); },
     async claveNueva(clave) { if (D.demo) { D.temp = false; return; } const r = await D.sb.auth.updateUser({ password: clave, data: { clave_temporal: false } }); if (r.error) throw traducir(r.error); D.temp = false; },
-    async salir() { D.uid = ''; if (!D.demo) await D.sb.auth.signOut(); },
+    async salir() { if (window.PortalAvisos) await window.PortalAvisos.salir(); D.uid = ''; if (!D.demo) await D.sb.auth.signOut(); },
     async publicado(emp) {
       if (D.demo) { const a = demoAreaDe(emp); return demoDatos().pub.filter(p => p.empresa_id === demoReal(emp) && (!a || !p.area_id || p.area_id === a)); }
       const { data, error } = await D.sb.from('assurance_publicado').select('id, auditoria_id, clase, area_id, datos, publicado').eq('empresa_id', emp);
@@ -256,6 +256,7 @@
   function fueraSesion() {
     if (!S.yo) return;
     D.uid = ''; S.yo = null; S.emp = null;
+    if (window.PortalAvisos) window.PortalAvisos.fuera();
     if (window.PortalCampana) window.PortalCampana.cerrar(false);
     document.querySelectorAll('#hojas .pa-fondo, .pa-aviso').forEach(x => x.remove());
     history.replaceState(null, '', location.pathname + location.search);
@@ -716,8 +717,15 @@
     const L = S.yo.empresas || [];
     if (!L.length) { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Sin acceso</h1></div><p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) todavía no tiene acceso a ninguna empresa. Pida a la firma que le dé acceso.</p><div class="pa-btns"><button type="button" class="m-btn m-btn-primario" data-codigo2 title="Escriba el código que le dio la firma">Tengo un código</button><button type="button" class="m-btn m-btn-secundario" data-salir2 title="Cierra la sesión">Salir</button></div></section></div></div>`; $app.querySelector('[data-codigo2]').addEventListener('click', hojaCodigo); $app.querySelector('[data-salir2]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); }); return; }
     if (window.PortalPerfil) { await window.PortalPerfil.cargar().catch(() => null); if (window.PortalPerfil.falta()) { const tras = !!S.trasClave; S.trasClave = false; window.PortalPerfil.bienvenida({ paso: tras ? '2 de 2' : '', alFin: () => arrancar() }); return; } }
-    const g = leer(K.emp, ''); S.emp = L.find(m => m.empresa_id === g) || L[0];
+    const g = (window.PortalAvisos && L.some(m => m.empresa_id === window.PortalAvisos.empresa(true)) && window.PortalAvisos.empresa()) || leer(K.emp, ''); S.emp = L.find(m => m.empresa_id === g) || L[0];
     if (!/^#\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/');
+    await pintar(true);
+    if (window.PortalAvisos) window.PortalAvisos.sincronizar().then(() => { const z = document.getElementById('contenido'), b = window.PortalAvisos.banda((location.hash || '#/').slice(2)); if (z && b && !z.querySelector('.pv-banda')) pintar(); });
+  }
+  async function irAviso(e, r) {
+    const m = ((S.yo && S.yo.empresas) || []).find(x => x.empresa_id === e);
+    if (m && (!S.emp || S.emp.empresa_id !== e)) { S.emp = m; poner(K.emp, e); S.cargado = 0; S.docC = ''; S.docQ = ''; }
+    if (location.hash !== r) history.replaceState(null, '', location.pathname + location.search + r);
     await pintar(true);
   }
 
@@ -745,6 +753,7 @@
     else if (ruta === 'conteo') cuerpo = vistaConteo();
     else cuerpo = vistaInicio();
     if (window.PortalApp) cuerpo = window.PortalApp.banda(ruta) + cuerpo;
+    if (window.PortalAvisos) cuerpo = window.PortalAvisos.banda(ruta) + cuerpo;
     if (verPagos() && window.PortalPagos.banda) cuerpo = window.PortalPagos.banda(ruta) + cuerpo;
     const ya = document.getElementById('vApp'), clave = S.emp.empresa_id + '|' + modoActual();
     if (ya && !ya.classList.contains('pa-sin-menu') && S.marcoDe === clave) {
@@ -876,6 +885,7 @@
   if (window.PortalCampana) window.PortalCampana.iniciar({ esc, leer, poner, aviso, D, emp: () => S.emp, docs: () => S.docs, PF, verPagos, rutaDocs: () => (conAud() || PF()) ? '#/documentos' : '#/', refrescar: () => cargar(true, true), pintar: f => pintar(f) });
   if (window.PortalPagos) window.PortalPagos.iniciar({ esc, num, qq, hoy, leer, poner, limpio, pl, ico, aviso, hoja, traducir, demoReal, DEMO_EMP, D, pintar: f => pintar(f) });
 
+  if (window.PortalAvisos && !ES_FIRMA) window.PortalAvisos.iniciar({ esc, leer, poner, aviso, hoja, traducir, D, CFG, yo: () => S.yo, ir: irAviso });
   if (window.PortalApp && !ES_FIRMA) window.PortalApp.iniciar({ esc, leer, poner, aviso, hoja, CFG });
 
   (async () => {
