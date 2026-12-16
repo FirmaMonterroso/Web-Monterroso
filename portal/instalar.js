@@ -39,33 +39,45 @@
   const agregar = () => `<span class="pi-dib pi-agr"><img src="marca/iconos/app-180.png" width="30" height="30" alt=""><b>${C.esc(nombre())}</b><em>Agregar</em></span>`;
   const final = () => `<span class="pi-dib pi-fin"><img src="marca/iconos/app-180.png" width="46" height="46" alt=""><small>${C.esc(nombre())}</small></span>`;
 
-  function pasos() {
+  const MIO = IOS ? 'ios' : ANDROID ? 'android' : 'compu';
+  const EQUIPOS = [['ios', 'iPhone o iPad'], ['android', 'Android'], ['compu', 'Computadora']];
+  const SITIO = 'monterroso.com.gt/portal';
+  function pasos(eq) {
+    const mio = eq === MIO, abre = n => mio ? [] : [[`Abra ${SITIO} en ${n}.`, '']];
     const abrir = ['Ábralo desde su icono y entre con su correo y su contraseña. Solo se lo pide la primera vez.', final()];
-    if (METIDO) return { t: 'Primero ábralo en su navegador', p: [[`Está viendo el portal dentro de otra aplicación. Toque el menú y escoja «Abrir en ${IOS ? 'Safari' : 'Chrome'}» o «Abrir en el navegador».`, barra('', aqui('puntos'))], ['Cuando se abra ahí, toque otra vez «Instalar la app».', '']] };
-    if (IOS && SAFARI) return { t: `Poner ${nombre()} en su ${IPAD ? 'iPad' : 'iPhone'}`, p: [
+    if (METIDO && mio) return [[`Está viendo el portal dentro de otra aplicación. Toque el menú y escoja «Abrir en ${IOS ? 'Safari' : 'Chrome'}» o «Abrir en el navegador».`, barra('', aqui('puntos'))], ['Cuando se abra ahí, toque otra vez «Instalar la app».', '']];
+    if (eq === 'ios' && (SAFARI || !mio)) return [...abre('Safari'),
       ['Toque el botón que está junto a la dirección y escoja «Compartir». En algunos modelos «Compartir» ya está a la vista.', barra(aqui('rayas'), '') + opcion('Compartir', 'comp')],
       ['Toque «Ver más», o baje en la lista, y escoja «Agregar a Inicio».', opcion('Agregar a Inicio', 'mas')],
-      ['Toque «Agregar». Deje encendido «Abrir como app web».', agregar()], abrir] };
-    if (IOS) return { t: `Poner ${nombre()} en su ${IPAD ? 'iPad' : 'iPhone'}`, p: [
+      ['Toque «Agregar». Deje encendido «Abrir como app web».', agregar()], abrir];
+    if (eq === 'ios') return [
       ['Toque «Compartir», junto a la dirección.', barra('', aqui('comp'))],
       ['Toque «Ver más», o baje en la lista, y escoja «Agregar a Inicio».', opcion('Agregar a Inicio', 'mas')],
-      ['Toque «Agregar».', agregar()], abrir] };
-    if (ANDROID) return { t: `Poner ${nombre()} en su teléfono`, p: [
+      ['Toque «Agregar».', agregar()], abrir];
+    if (eq === 'android') return [...abre('Chrome'),
       ['Toque el menú del navegador, el de los tres puntos o las tres rayas.', barra('', aqui('puntos'))],
       ['Escoja «Instalar app» o «Agregar a la pantalla principal».', opcion('Instalar app', 'bajar')],
-      ['Confirme con «Instalar».', agregar().replace('>Agregar<', '>Instalar<')], abrir] };
-    if (MAC && SAFARI) return { t: `Poner ${nombre()} en su Mac`, p: [
+      ['Confirme con «Instalar».', agregar().replace('>Agregar<', '>Instalar<')], abrir];
+    if (mio && MAC && SAFARI) return [
       ['Arriba, en la barra de la Mac, abra «Archivo».', '<span class="pi-dib pi-menu"><b>Safari</b><b class="pi-aqui">Archivo</b><b>Edición</b><b>Visualización</b></span>'],
-      ['Escoja «Agregar al Dock…» y toque «Agregar».', opcion('Agregar al Dock…', 'mas')], abrir] };
-    if (FIREFOX) return { t: 'Ábralo en Chrome o en Edge', p: [[`Firefox no instala páginas como app en la computadora. Abra monterroso.com.gt/portal en Chrome o en Edge${MAC ? ', o en Safari,' : ''} y toque «Instalar la app».`, barra('', aqui('compu'))]] };
-    return { t: `Poner ${nombre()} en su computadora`, p: [
+      ['Escoja «Agregar al Dock…» y toque «Agregar».', opcion('Agregar al Dock…', 'mas')], abrir];
+    if (mio && FIREFOX) return [[`Firefox no instala páginas como app en la computadora. Abra monterroso.com.gt/portal en Chrome o en Edge${MAC ? ', o en Safari,' : ''} y toque «Instalar la app».`, barra('', aqui('compu'))]];
+    return [...abre('Chrome o en Edge'),
       ['Toque el icono de instalar, al final de la dirección. Si no está, abra el menú de los tres puntos y busque «Instalar».', barra('', aqui('compu') + gris('puntos'))],
       ['Confirme con «Instalar».', agregar().replace('>Agregar<', '>Instalar<')],
-      [`Si ya lo había instalado, ábralo desde su icono: ${C.esc(nombre())}.`, final()]] };
+      [`Si ya lo había instalado, ábralo desde su icono: ${C.esc(nombre())}.`, final()]];
   }
   function ventana() {
-    const x = pasos();
-    const f = C.hoja(x.t, `<ol class="pi-pasos">${x.p.map(([t, d]) => `<li><div><p>${t}</p>${d ? `<div class="pi-dibs" aria-hidden="true">${d}</div>` : ''}</div></li>`).join('')}</ol>`, '<button type="button" class="m-btn m-btn-primario" data-cerrar title="Cierra esta ventana">Entendido</button>');
+    const lista = eq => `<ol class="pi-pasos" data-pi-lista="${eq}"${eq === MIO ? '' : ' inert'}>${pasos(eq).map(([t, d]) => `<li><div><p>${t}</p>${d ? `<div class="pi-dibs" aria-hidden="true">${d}</div>` : ''}</div></li>`).join('')}</ol>`;
+    const f = C.hoja('Instalar ' + nombre(), `<div class="pi-equipos" role="group" aria-label="Su equipo">${EQUIPOS.map(([k, n]) => `<button type="button" data-pi-eq="${k}" aria-pressed="${k === MIO}" title="Muestra los pasos para ${n}">${n}</button>`).join('')}</div><div class="pi-listas">${EQUIPOS.map(([k]) => lista(k)).join('')}</div>`, '<button type="button" class="m-btn m-btn-primario" data-cerrar title="Cierra esta ventana">Entendido</button>');
+    f.addEventListener('click', e => {
+      const b = e.target.closest('[data-pi-eq]'); if (!b) return;
+      f.querySelectorAll('[data-pi-eq]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      b.focus({ preventScroll: true });
+      f.querySelectorAll('[data-pi-lista]').forEach(x => { x.inert = x.dataset.piLista !== b.dataset.piEq; });
+    });
+    const marcado = () => f.querySelector('[data-pi-eq][aria-pressed="true"]').focus({ preventScroll: true });
+    marcado(); requestAnimationFrame(marcado);
     const h = f.querySelector('.pa-hoja'); if (h) { h.classList.add('pi-hoja'); h.scrollTop = 0; }
   }
   async function instalar() {

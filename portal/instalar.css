@@ -13,6 +13,16 @@
 .pi-banda p { flex-basis: 220px; }
 .pi-banda .m-btn { min-height: 40px; }
 
+.pi-equipos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.pi-equipos button { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: 500 14px/1.2 var(--fuente-texto); cursor: pointer; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.pi-equipos button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--sobre-primary, #fff); }
+.pi-equipos button:active { transform: scale(0.97); }
+.pi-equipos button:focus-visible { outline: 2px solid var(--laton); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .pi-equipos button[aria-pressed="false"]:hover { background: var(--bg3); } }
+.pi-listas { display: grid; }
+.pi-listas > .pi-pasos { grid-area: 1 / 1; align-content: start; }
+.pi-listas > .pi-pasos[inert] { visibility: hidden; }
+
 .pi-pasos { list-style: none; counter-reset: pi; margin: 0; padding: 0; display: grid; gap: 18px; }
 .pi-pasos > li { counter-increment: pi; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; }
 .pi-pasos > li::before { content: counter(pi); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--sobre-primary, #fff); font: 600 14px/1 var(--fuente-texto); }
@@ -36,7 +46,7 @@
 .pi-fin img { width: 46px; height: 46px; border-radius: 11px; }
 .pi-fin small { font-size: 12px; color: var(--text); }
 @media (max-width: 420px) { .pi-menu b:last-child { display: none; } }
-@media (prefers-reduced-motion: reduce) { .pi-menu-b { transition-property: background-color; } .pi-menu-b:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pi-menu-b { transition-property: background-color; } .pi-menu-b:active, .pi-equipos button:active { transform: none; } .pi-equipos button { transition-property: background-color, border-color; } }
 
 @media (display-mode: standalone) {
   .m-lateral { padding-bottom: max(var(--e-4), env(safe-area-inset-bottom)); }
