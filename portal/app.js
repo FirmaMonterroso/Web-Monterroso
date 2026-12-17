@@ -157,15 +157,15 @@
 
   const portalesDe = r => {
     if (!r) return r;
-    const M = new Map();
+    const M = new Map(), sin = [];
     (r.empresas || []).forEach(e => {
-      const s = e.sistema || 'assurance'; if (s !== 'assurance' && s !== 'firma') return;
+      const s = e.sistema || 'assurance'; if (s === 'mone' && !sin.includes(e.empresa)) sin.push(e.empresa); if (s !== 'assurance' && s !== 'firma') return;
       const docs = e.rol !== 'area', y = M.get(e.empresa_id);
       if (!y) M.set(e.empresa_id, Object.assign({}, e, { aud: s === 'assurance', docs, firma: s === 'firma' && docs }));
       else if (s === 'assurance' && !y.aud) M.set(e.empresa_id, Object.assign({}, e, { aud: true, docs: y.docs || docs, firma: y.firma }));
       else { y.docs = y.docs || docs; if (s === 'firma' && docs) y.firma = true; }
     });
-    return Object.assign({}, r, { empresas: [...M.values()] });
+    return Object.assign({}, r, { empresas: [...M.values()], sinAbrir: sin });
   };
   const D = {
     sb: null, demo: !NUBE, uid: '', temp: !NUBE && /[?&]temporal\b/.test(location.search),
@@ -714,8 +714,8 @@
   async function arrancar() {
     if (!S.yo) { vistaEntrar(); return; }
     if (D.temp) { vistaPrimeraClave(); return; }
-    const L = S.yo.empresas || [];
-    if (!L.length) { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">Sin acceso</h1></div><p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) todavía no tiene acceso a ninguna empresa. Pida a la firma que le dé acceso.</p><div class="pa-btns"><button type="button" class="m-btn m-btn-primario" data-codigo2 title="Escriba el código que le dio la firma">Tengo un código</button><button type="button" class="m-btn m-btn-secundario" data-salir2 title="Cierra la sesión">Salir</button></div></section></div></div>`; $app.querySelector('[data-codigo2]').addEventListener('click', hojaCodigo); $app.querySelector('[data-salir2]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); }); return; }
+    const L = S.yo.empresas || [], N = S.yo.sinAbrir || [];
+    if (!L.length) { $app.innerHTML = `<div class="erp-luces" aria-hidden="true"></div><div class="m-acceso pa-entrar"><div class="m-acceso-marca" aria-hidden="true"></div><div class="m-acceso-forma"><section class="m-tarjeta"><div>${monePortada()}<h1 class="m-titulo-3">${N.length ? 'Su sistema todavía no está disponible' : 'Sin acceso'}</h1></div>${N.length ? `<p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) tiene acceso a M ONE Web de ${N.length > 3 ? N.length + ' empresas.' : N.map((n, i) => (i ? (i === N.length - 1 ? ' y ' : ', ') : '') + `<b>${esc(n)}</b>${i === N.length - 1 && !/\.$/.test(n) ? '.' : ''}`).join('')} Mientras ese sistema abre, pida a la firma el acceso al Portal de la firma: entra con este mismo correo y ve sus documentos y pagos.</p>` : `<p class="m-texto-suave">Su usuario (${esc(S.yo.correo || '')}) todavía no tiene acceso a ninguna empresa. Pida a la firma que le dé acceso.</p>`}<div class="pa-btns"><button type="button" class="m-btn m-btn-primario" data-codigo2 title="Escriba el código que le dio la firma">Tengo un código</button><button type="button" class="m-btn m-btn-secundario" data-salir2 title="Cierra la sesión">Salir</button></div></section></div></div>`; $app.querySelector('[data-codigo2]').addEventListener('click', hojaCodigo); $app.querySelector('[data-salir2]').addEventListener('click', async () => { await D.salir(); S.yo = null; vistaEntrar(); }); return; }
     if (window.PortalPerfil) { await window.PortalPerfil.cargar().catch(() => null); if (window.PortalPerfil.falta()) { const tras = !!S.trasClave; S.trasClave = false; window.PortalPerfil.bienvenida({ paso: tras ? '2 de 2' : '', alFin: () => arrancar() }); return; } }
     const g = (window.PortalAvisos && L.some(m => m.empresa_id === window.PortalAvisos.empresa(true)) && window.PortalAvisos.empresa()) || leer(K.emp, ''); S.emp = L.find(m => m.empresa_id === g) || L[0];
     if (!/^#\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/');
