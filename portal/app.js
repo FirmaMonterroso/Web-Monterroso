@@ -180,7 +180,7 @@
     },
     async rpc(fn, args) { const { data, error } = await D.sb.rpc(fn, args); if (error) throw traducir(error); return data; },
     async hola() {
-      if (D.demo) return portalesDe({ correo: 'demostracion@ejemplo.com', empresas: [{ empresa_id: DEMO_EMP, empresa: demoDatos().empresa, rol: 'admin', nombre: 'Usuario de demostración' }, { empresa_id: DEMO_AREA, empresa: demoDatos().empresa, rol: 'area', area_id: 'a-teso', area: 'Tesorería: caja y bancos', nombre: 'Ana Lucía Ramírez' }, { empresa_id: DEMO_FIRMA, empresa: 'Comercial Ejemplo, S. A.', rol: 'admin', nombre: 'Usuario de demostración', sistema: 'firma' }] });
+      if (D.demo) return portalesDe({ correo: 'demostracion@ejemplo.com', empresas: [{ empresa_id: DEMO_EMP, empresa: demoDatos().empresa, rol: 'admin', nombre: 'Usuario de demostración' }, { empresa_id: DEMO_AREA, empresa: demoDatos().empresa, rol: 'area', area_id: 'a-teso', area: 'Tesorería: caja y bancos', nombre: 'Usuario Ejemplo' }, { empresa_id: DEMO_FIRMA, empresa: 'Comercial Ejemplo, S. A.', rol: 'admin', nombre: 'Usuario de demostración', sistema: 'firma' }] });
       if (!D.uid) return null;
       return D.rpc('comun_hola', {}).then(portalesDe);
     },
@@ -233,7 +233,7 @@
     async enviar(emp, aud, tipo, ref, datos) {
       if (D.demo) {
         const x = demoDatos(), id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), hash = await sha(JSON.stringify(datos)), en = new Date().toISOString();
-        const pr = x.pub.find(p => p.id === ref); x.buzon.push({ id, empresa_id: demoReal(emp), auditoria_id: aud, tipo, ref, area_id: pr ? pr.area_id : null, hash, datos, enviado: en, enviado_nombre: emp === DEMO_AREA ? 'Ana Lucía Ramírez' : 'Usuario de demostración' }); poner(K.demo, x);
+        const pr = x.pub.find(p => p.id === ref); x.buzon.push({ id, empresa_id: demoReal(emp), auditoria_id: aud, tipo, ref, area_id: pr ? pr.area_id : null, hash, datos, enviado: en, enviado_nombre: emp === DEMO_AREA ? 'Usuario Ejemplo' : 'Usuario de demostración' }); poner(K.demo, x);
         setTimeout(() => { const y = demoDatos(), i = y.buzon.findIndex(b => b.id === id); if (i < 0) return; const b = y.buzon.splice(i, 1)[0]; y.recibos.push({ id: b.id, empresa_id: b.empresa_id, fecha: new Date().toISOString(), hash: b.hash }); poner(K.demo, y); if (/^#\/(envios)?$/.test(location.hash || '#/')) pintar(); }, 6000);
         return { id, hash, enviado: en };
       }
